@@ -48,7 +48,7 @@ def test_terminal_table(fake_overpass, capsys):
 def test_output_file_with_filters(fake_overpass, tmp_path, capsys):
     out = tmp_path / "r.xlsx"
     assert cli.main(["--coords", "37.76,30.55", "-c", "all", "--missing", "website,email",
-                     "--columns", "phone", "-o", str(out)]) == 0
+                     "--columns", "phone", "--lang", "tr", "-o", str(out)]) == 0
     ws = load_workbook(out).worksheets[0]
     assert [c.value for c in ws[1]] == ["Ad", "Kategori", "Telefon"]
     assert [r[0].value for r in ws.iter_rows(min_row=2)] == ["İpek Kuaför"]
