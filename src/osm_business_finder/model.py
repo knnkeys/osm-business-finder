@@ -41,6 +41,26 @@ class Business:
     def as_row(self, columns: list[str]) -> dict:
         return {c: getattr(self, c) for c in columns}
 
+    def to_dict(self) -> dict:
+        """Flat dict with the same keys as the browser build's records."""
+        return {
+            "name": self.name, "category": self.category, "address": self.address,
+            "lat": self.lat, "lon": self.lon, "gmaps_url": self.gmaps_url,
+            "phone": self.phone, "email": self.email, "website": self.website,
+            "social": self.social, "opening_hours": self.opening_hours,
+            "osm_id": self.osm_id, "osm_url": self.osm_url,
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Business":
+        osm_type, _, num = str(d.get("osm_id", "")).partition("/")
+        text = ("name", "category", "address", "phone", "email", "website", "social", "opening_hours")
+        return cls(
+            **{k: str(d.get(k) or "") for k in text},
+            lat=float(d.get("lat") or 0), lon=float(d.get("lon") or 0),
+            osm_type=osm_type, osm_numeric_id=int(num) if num.isdigit() else 0,
+        )
+
 
 def _collect(tags: dict, keys: list[str]) -> str:
     """Join all distinct values of the given tags; OSM multi-values use ';'."""

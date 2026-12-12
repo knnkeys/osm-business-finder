@@ -15,6 +15,20 @@ const state = {
   selectedCats: new Set(),
   columns: null,       // Set of column ids
 };
+// "server" when served by osm-business-finder-web (Python core does the work),
+// "browser" on static hosting such as GitHub Pages.
+let backend = "browser";
+async function api(path, options) {
+  const res = await fetch(path, options);
+  if (!res.ok) {
+    let detail;
+    try { detail = (await res.json()).detail; } catch (_) { /* not JSON */ }
+    throw new Error(typeof detail === "string" ? detail : `HTTP ${res.status}`);
+  }
+  return res;
+}
+const postJson = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
 const t = (k, ...a) => (typeof UI[state.lang][k] === "function" ? UI[state.lang][k](...a) : UI[state.lang][k]);
 
 // ---------- map ----------
@@ -111,6 +125,7 @@ function applyLang() {
   renderCategories();
   renderColumns();
   if (state.results.length) renderResults();
+  $("backendMode").textContent = backend === "server" ? t("modeServer") : t("modeBrowser");
 }
 
 // ---------- theme ----------
@@ -167,7 +182,11 @@ async function placeSearch() {
   const list = $("placeResults");
   setStatus("…");
   try {
-    const places = await geocode(state.cfg, q, state.lang, { boundaries: state.mode === "boundary" });
+    const boundaries = state.mode === "boundary";
+    const places = backend === "server"
+      ? await (await api(`/api/geocode?${new URLSearchParams({ q, boundaries, lang: state.lang })}`)).json()
+      : await geocode(state.cfg, q, state.lang, { boundaries });
+    if (!places.length) throw new Error(t("chooseBoundary"));
     list.innerHTML = places.map((p, i) =>
       `<li><button type="button" data-i="${i}">${esc(p.name)} <small>(${esc(p.kind)})</small></button></li>`).join("");
     list.hidden = false;
@@ -293,10 +312,10 @@ $("searchForm").addEventListener("submit", async (e) => {
   btn.textContent = t("searching");
   setStatus(t("searching"));
   try {
-    const r = await search(cfg, {
-      area, categories: [...state.selectedCats], rawTags, filters, merge: $("mergeDup").checked, lang,
-      log: (m) => setStatus(m, "warn"),
-    });
+    const req = { area, categories: [...state.selectedCats], rawTags, filters, merge: $("mergeDup").checked, lang };
+    const r = backend === "server"
+      ? await (await postJson("/api/search", { ...req, filters: { ...filters, missing: [...filters.missing] } })).json()
+      : await search(cfg, { ...req, log: (m) => setStatus(m, "warn") });
     state.results = r.businesses;
     renderResults();
     if (r.warnings.length) setStatus(r.warnings.join(" "), "warn");
@@ -391,10 +410,16 @@ $("downloadBtn").addEventListener("click", async () => {
   btn.disabled = true;
   btn.textContent = t("preparing");
   try {
-    const blob = await exportData(fmt, {
-      items: state.results, columns: activeColumns(), lang: state.lang,
-      attribution: state.cfg.attribution, delimiter: $("delimiter").value,
-    });
+    const columns = activeColumns();
+    const blob = backend === "server"
+      ? await (await postJson("/api/export", {
+          format: fmt, items: state.results, columns: columns.map((c) => c.id),
+          lang: state.lang, delimiter: $("delimiter").value,
+        })).blob()
+      : await exportData(fmt, {
+          items: state.results, columns, lang: state.lang,
+          attribution: state.cfg.attribution, delimiter: $("delimiter").value,
+        });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `isletmeler-${new Date().toISOString().slice(0, 10)}.${FORMATS[fmt].ext}`;
@@ -412,6 +437,10 @@ $("downloadBtn").addEventListener("click", async () => {
 
 // ---------- boot ----------
 (async () => {
+  try {
+    const h = await fetch("/api/health");
+    if (h.ok && (await h.json()).ok) backend = "server";
+  } catch (_) { /* static hosting */ }
   state.cfg = await (await fetch("../shared/config.json")).json();
   $("radius").value = state.cfg.limits.default_radius_km;
   $("radius").max = state.cfg.limits.max_radius_km;
