@@ -25,16 +25,59 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 const cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 45 });
 map.addLayer(cluster);
-let pointMarker = null, radiusCircle = null, boundaryLayer = null;
+let centerHandle = null, edgeHandle = null, radiusCircle = null, boundaryLayer = null;
 const markers = [];
 
+const handleIcon = (cls) => L.divIcon({ className: `area-handle ${cls}`, iconSize: [16, 16], iconAnchor: [8, 8] });
+
+// Point on the circle's east edge, radiusKm away from the centre.
+function edgeLatLng(lat, lon, radiusKm) {
+  const dLon = (radiusKm * 1000) / (111320 * Math.cos((lat * Math.PI) / 180));
+  return L.latLng(lat, lon + dLon);
+}
+
+function clampRadius(km) {
+  const max = state.cfg.limits.max_radius_km;
+  return Math.min(Math.max(km, 0.1), max);
+}
+
+// Keep circle + edge handle in step with state.point and the radius input.
+function syncCircle() {
+  const r = parseFloat($("radius").value) || 0;
+  const { lat, lon } = state.point;
+  radiusCircle.setLatLng([lat, lon]).setRadius(r * 1000);
+  edgeHandle.setLatLng(edgeLatLng(lat, lon, r));
+  edgeHandle.setTooltipContent(`${r.toFixed(r < 10 ? 1 : 0)} km`);
+}
+
 function drawArea() {
-  [pointMarker, radiusCircle, boundaryLayer].forEach((l) => l && map.removeLayer(l));
-  pointMarker = radiusCircle = boundaryLayer = null;
+  [centerHandle, edgeHandle, radiusCircle, boundaryLayer].forEach((l) => l && map.removeLayer(l));
+  centerHandle = edgeHandle = radiusCircle = boundaryLayer = null;
   if (state.mode === "radius" && state.point) {
-    const r = parseFloat($("radius").value) || 0;
-    pointMarker = L.circleMarker([state.point.lat, state.point.lon], { radius: 6, color: "#1f6f5c", fillOpacity: 1 }).addTo(map);
-    if (r > 0) radiusCircle = L.circle([state.point.lat, state.point.lon], { radius: r * 1000, color: "#1f6f5c", weight: 2, fillOpacity: 0.06 }).addTo(map);
+    const { lat, lon } = state.point;
+    radiusCircle = L.circle([lat, lon], { radius: 1, color: "#1f6f5c", weight: 2, fillOpacity: 0.06, interactive: false }).addTo(map);
+
+    // Drag the centre to move the circle.
+    centerHandle = L.marker([lat, lon], { draggable: true, icon: handleIcon("center"), zIndexOffset: 1000, keyboard: false }).addTo(map);
+    centerHandle.on("drag", (e) => {
+      const p = e.target.getLatLng();
+      state.point = { lat: p.lat, lon: p.lng };
+      $("lat").value = p.lat.toFixed(6);
+      $("lon").value = p.lng.toFixed(6);
+      syncCircle();
+    });
+
+    // Drag the edge to grow / shrink the radius.
+    edgeHandle = L.marker([lat, lon], { draggable: true, icon: handleIcon("edge"), zIndexOffset: 1000, keyboard: false })
+      .bindTooltip("", { permanent: true, direction: "right", offset: [10, 0], className: "radius-tip" })
+      .addTo(map);
+    edgeHandle.on("drag", (e) => {
+      const km = clampRadius(map.distance([state.point.lat, state.point.lon], e.target.getLatLng()) / 1000);
+      $("radius").value = km < 10 ? km.toFixed(1) : km.toFixed(0);
+      syncCircle();
+    });
+    edgeHandle.on("dragend", syncCircle); // snap back onto the circle (e.g. past the max)
+    syncCircle();
   } else if (state.mode === "boundary" && state.boundary?.geojson) {
     boundaryLayer = L.geoJSON(state.boundary.geojson, { style: { color: "#1f6f5c", weight: 2, fillOpacity: 0.05 } }).addTo(map);
   }
@@ -45,7 +88,7 @@ function setPoint(lat, lon, { fly = false } = {}) {
   $("lat").value = lat.toFixed(6);
   $("lon").value = lon.toFixed(6);
   drawArea();
-  if (fly) map.setView([lat, lon], Math.max(map.getZoom(), 13));
+  if (fly) map.fitBounds(radiusCircle.getBounds(), { padding: [40, 40], maxZoom: 15 });
 }
 
 map.on("click", (e) => {
@@ -111,7 +154,12 @@ document.querySelectorAll('input[name="mode"]').forEach((r) =>
   const lat = parseFloat($("lat").value), lon = parseFloat($("lon").value);
   if (Number.isFinite(lat) && Number.isFinite(lon)) setPoint(lat, lon, { fly: true });
 }));
-$("radius").addEventListener("input", drawArea);
+$("radius").addEventListener("input", () => { if (radiusCircle) syncCircle(); });
+$("radius").addEventListener("change", () => {
+  const v = parseFloat($("radius").value);
+  if (Number.isFinite(v)) $("radius").value = clampRadius(v);
+  if (radiusCircle) syncCircle();
+});
 
 async function placeSearch() {
   const q = $("placeInput").value.trim();
