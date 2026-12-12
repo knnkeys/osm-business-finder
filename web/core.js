@@ -35,6 +35,7 @@ export function parseTag(cfg, tag, lang) {
 
 export function categoryTags(cfg, ids, lang) {
   const byId = Object.fromEntries(cfg.categories.map((c) => [c.id, c]));
+  if (ids.includes("all")) ids = Object.keys(byId); // special id: every category
   return ids.flatMap((id) => {
     if (!byId[id]) throw new QueryError(msg(cfg, "unknown_category", lang, { value: id }));
     return byId[id].tags.map((t) => parseTag(cfg, t, lang));

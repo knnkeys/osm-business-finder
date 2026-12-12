@@ -124,26 +124,56 @@ $("placeBtn").addEventListener("click", placeSearch);
 $("placeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); placeSearch(); } });
 
 // ---------- categories ----------
-function renderCategories() {
+const openGroups = new Set();
+
+function visibleCategories() {
   const { cfg, lang } = state;
   const filter = $("catFilter").value.trim().toLocaleLowerCase(lang);
-  const html = cfg.category_groups.map((g) => {
-    const cats = cfg.categories.filter((c) => c.group === g.id &&
-      (!filter || (c.label[lang] + " " + c.label.en + " " + c.tags.join(" ")).toLocaleLowerCase(lang).includes(filter)));
+  return cfg.categories.filter((c) => !filter ||
+    (c.label[lang] + " " + c.label.en + " " + c.tags.join(" ")).toLocaleLowerCase(lang).includes(filter));
+}
+
+function renderCategories() {
+  const { cfg, lang } = state;
+  const filtering = !!$("catFilter").value.trim();
+  const visible = visibleCategories();
+  $("categories").innerHTML = cfg.category_groups.map((g) => {
+    const cats = visible.filter((c) => c.group === g.id);
     if (!cats.length) return "";
-    const open = filter || cats.some((c) => state.selectedCats.has(c.id)) ? " open" : "";
-    return `<details${open}><summary>${esc(g.label[lang])}</summary><div class="items">${cats.map((c) =>
-      `<label class="check" title="${esc(c.tags.join(", "))}"><input type="checkbox" value="${c.id}"${state.selectedCats.has(c.id) ? " checked" : ""}> <span>${esc(c.label[lang])}</span></label>`).join("")}</div></details>`;
+    const n = cats.filter((c) => state.selectedCats.has(c.id)).length;
+    const open = filtering || openGroups.has(g.id) ? " open" : "";
+    return `<details data-group="${g.id}"${open}><summary>
+        <input type="checkbox" class="group-check" data-group="${g.id}" aria-label="${esc(g.label[lang])}"${n === cats.length ? " checked" : ""} data-partial="${n > 0 && n < cats.length}">
+        ${esc(g.label[lang])} ${n ? `<small class="muted">(${n}/${cats.length})</small>` : ""}</summary>
+      <div class="items">${cats.map((c) =>
+        `<label class="check" title="${esc(c.tags.join(", "))}"><input type="checkbox" value="${c.id}"${state.selectedCats.has(c.id) ? " checked" : ""}> <span>${esc(c.label[lang])}</span></label>`).join("")}</div></details>`;
   }).join("");
-  $("categories").innerHTML = html;
-  $("categories").querySelectorAll("input").forEach((i) => i.addEventListener("change", () => {
+
+  const root = $("categories");
+  root.querySelectorAll(".group-check").forEach((gc) => {
+    gc.indeterminate = gc.dataset.partial === "true";
+    gc.addEventListener("click", (e) => e.stopPropagation()); // don't toggle <details>
+    gc.addEventListener("change", () => {
+      const ids = visibleCategories().filter((c) => c.group === gc.dataset.group).map((c) => c.id);
+      ids.forEach((id) => (gc.checked ? state.selectedCats.add(id) : state.selectedCats.delete(id)));
+      renderCategories();
+    });
+  });
+  root.querySelectorAll(".items input").forEach((i) => i.addEventListener("change", () => {
     i.checked ? state.selectedCats.add(i.value) : state.selectedCats.delete(i.value);
-    updateCatCount();
+    renderCategories();
+  }));
+  root.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", () => {
+    if (!filtering) d.open ? openGroups.add(d.dataset.group) : openGroups.delete(d.dataset.group);
   }));
   updateCatCount();
 }
-const updateCatCount = () => { $("catCount").textContent = state.selectedCats.size ? t("selectedCount", state.selectedCats.size) : ""; };
+const updateCatCount = () => {
+  const n = state.selectedCats.size, total = state.cfg.categories.length;
+  $("catCount").textContent = n ? (n === total ? t("allSelected") : t("selectedCount", n)) : "";
+};
 $("catFilter").addEventListener("input", renderCategories);
+$("catAll").addEventListener("click", () => { visibleCategories().forEach((c) => state.selectedCats.add(c.id)); renderCategories(); });
 $("catClear").addEventListener("click", () => { state.selectedCats.clear(); $("catFilter").value = ""; renderCategories(); });
 
 // ---------- columns ----------
