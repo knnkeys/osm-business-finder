@@ -233,8 +233,10 @@ export async function search(cfg, { area, categories = [], rawTags = [], filters
   const tags = [...categoryTags(cfg, categories, lang), ...rawTags.map((t) => parseTag(cfg, t, lang))];
   const query = buildQuery(cfg, area, tags, lang);
   const elements = await runOverpass(cfg, query, lang, log);
-  let items = elements.map((e) => fromElement(cfg, e, lang)).filter((b) => b && matches(b, filters));
+  let items = elements.map((e) => fromElement(cfg, e, lang)).filter(Boolean);
+  // Merge first, then filter (see search.py): merged records carry all fields.
   if (merge) items = dedupe(items, cfg.limits.dedupe_distance_m);
+  items = items.filter((b) => matches(b, filters));
   const total = items.length, max = cfg.limits.max_results;
   const warnings = total > max ? [msg(cfg, "too_many_results", lang, { total, max })] : [];
   return { businesses: items.slice(0, max), total, truncated: total > max, query, warnings };

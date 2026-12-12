@@ -32,9 +32,12 @@ def search(area: Area, categories: list[str] | None = None, raw_tags: list[str] 
     client = client or OverpassClient(lang=lang, log=log)
     elements = client.run(query)
 
-    items = [b for b in (from_element(e, lang) for e in elements) if b and filters.match(b)]
+    items = [b for b in (from_element(e, lang) for e in elements) if b]
+    # Merge first, then filter: a shop mapped as node (no website) + building
+    # (with website) must not show up under "without website".
     if merge_duplicates:
         items = dedupe(items)
+    items = [b for b in items if filters.match(b)]
 
     limit = max_results or load_config()["limits"]["max_results"]
     total = len(items)
