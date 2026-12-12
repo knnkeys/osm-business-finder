@@ -58,14 +58,36 @@ function applyLang() {
   document.documentElement.lang = state.lang;
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
+  updateThemeBtn();
   $("placeInput").placeholder = state.mode === "boundary" ? t("placeSearchBoundary") : t("placeSearch");
   $("catFilter").placeholder = t("categoryFilter");
-  $("rawTags").placeholder = "shop=bakery, craft=*";
+  $("rawTags").placeholder = `${t("rawTags")}: shop=bakery, craft=*`;
+  $("nameFilter").placeholder = t("nameFilter");
+  $("radiusFields").title = t("mapHint");
   if (state.boundary) $("boundaryInfo").textContent = `${t("selectedBoundary")}: ${state.boundary.name}`;
   renderCategories();
   renderColumns();
   if (state.results.length) renderResults();
 }
+
+// ---------- theme ----------
+const root = document.documentElement;
+function updateThemeBtn() {
+  // The button names the theme you switch *to*.
+  const dark = root.dataset.theme === "dark";
+  $("themeBtn").textContent = dark ? t("themeLight") : t("themeDark");
+  $("themeBtn").setAttribute("aria-pressed", String(dark));
+}
+$("themeBtn").addEventListener("click", () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("obf-theme", root.dataset.theme);
+  updateThemeBtn();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+  if (localStorage.getItem("obf-theme")) return; // user's explicit choice wins
+  root.dataset.theme = e.matches ? "dark" : "light";
+  updateThemeBtn();
+});
 
 document.querySelectorAll(".lang button").forEach((b) =>
   b.addEventListener("click", () => {
@@ -267,16 +289,32 @@ function renderResults() {
   renderTable();
 }
 
+const shortUrl = (v) => String(v).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+
+// Display form of a cell; exports always use the raw value.
+function cellHtml(c, v) {
+  if (v === "" || v == null) return "";
+  if (c.id === "lat" || c.id === "lon") return Number(v).toFixed(5);
+  if (c.id === "gmaps_url") return `<a href="${esc(v)}" target="_blank" rel="noopener">${t("openGmaps")}</a>`;
+  if (c.id === "osm_url") return `<a href="${esc(v)}" target="_blank" rel="noopener">${t("openOsm")}</a>`;
+  if (c.id === "website" || c.id === "social")
+    return String(v).split("; ").map((u) => /^https?:\/\//i.test(u)
+      ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(shortUrl(u))}</a>` : esc(u)).join("<br>");
+  if (c.id === "email") return String(v).split("; ").map((m) => `<a href="mailto:${esc(m)}">${esc(m)}</a>`).join("<br>");
+  if (c.id === "phone") return String(v).split("; ").map(esc).join("<br>");
+  return esc(v);
+}
+
+// Position is on the map and behind the Google Maps link, so the on-screen
+// table skips raw coordinates; exports still include them when selected.
+const TABLE_HIDDEN = new Set(["lat", "lon"]);
+
 function renderTable() {
-  const cols = activeColumns();
+  const cols = activeColumns().filter((c) => !TABLE_HIDDEN.has(c.id));
   const table = $("table");
-  table.tHead.innerHTML = `<tr>${cols.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr>`;
-  table.tBodies[0].innerHTML = state.results.map((b, i) => `<tr data-i="${i}">${cols.map((c) => {
-    const v = b[c.id] ?? "";
-    const text = c.id === "gmaps_url" ? t("openGmaps") : c.id === "osm_url" ? t("openOsm") : v;
-    const cell = c.link && v ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(v);
-    return `<td title="${esc(v)}">${cell}</td>`;
-  }).join("")}</tr>`).join("");
+  table.tHead.innerHTML = `<tr>${cols.map((c) => `<th class="c-${c.id}">${esc(c.label)}</th>`).join("")}</tr>`;
+  table.tBodies[0].innerHTML = state.results.map((b, i) => `<tr data-i="${i}">${cols.map((c) =>
+    `<td class="c-${c.id}" title="${esc(b[c.id] ?? "")}">${cellHtml(c, b[c.id])}</td>`).join("")}</tr>`).join("");
 }
 
 $("table").tBodies[0].addEventListener("click", (e) => {
@@ -288,7 +326,7 @@ $("table").tBodies[0].addEventListener("click", (e) => {
 });
 
 // ---------- export ----------
-$("format").addEventListener("change", () => { $("delimWrap").hidden = $("format").value !== "csv"; });
+$("format").addEventListener("change", () => { $("delimiter").hidden = $("format").value !== "csv"; });
 
 $("downloadBtn").addEventListener("click", async () => {
   const fmt = $("format").value;
