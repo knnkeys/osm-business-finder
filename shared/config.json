@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "attribution": "© OpenStreetMap contributors",
+  "limits": {
+    "default_radius_km": 5,
+    "max_radius_km": 25,
+    "max_results": 2000,
+    "overpass_timeout_s": 60,
+    "dedupe_distance_m": 50,
+    "nominatim_min_interval_s": 1.0
+  },
+  "servers": {
+    "overpass": [
+      "https://overpass-api.de/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter",
+      "https://overpass.private.coffee/api/interpreter",
+      "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+    ],
+    "nominatim": "https://nominatim.openstreetmap.org"
+  },
+  "admin_levels": { "province": 4, "district": 6 },
+
+  "fields": {
+    "website": ["website", "contact:website", "url"],
+    "phone": ["phone", "contact:phone", "contact:mobile", "mobile"],
+    "email": ["email", "contact:email"],
+    "social": [
+      "contact:instagram", "instagram",
+      "contact:facebook", "facebook",
+      "contact:twitter", "twitter", "contact:x",
+      "contact:tiktok", "contact:youtube", "contact:linkedin",
+      "contact:whatsapp", "contact:telegram"
+    ],
+    "opening_hours": ["opening_hours"]
+  },
+
+  "address_parts": [
+    "addr:street", "addr:housenumber", "addr:neighbourhood", "addr:suburb",
+    "addr:district", "addr:city", "addr:province", "addr:postcode"
+  ],
+
+  "missing_filters": ["website", "email", "phone", "social"],
+
+  "columns": [
+    { "id": "name",          "label": { "tr": "Ad",              "en": "Name" },          "default": true, "required": true },
+    { "id": "category",      "label": { "tr": "Kategori",        "en": "Category" },      "default": true, "required": true },
+    { "id": "address",       "label": { "tr": "Adres",           "en": "Address" },       "default": true },
+    { "id": "lat",           "label": { "tr": "Enlem",           "en": "Latitude" },      "default": true },
+    { "id": "lon",           "label": { "tr": "Boylam",          "en": "Longitude" },     "default": true },
+    { "id": "gmaps_url",     "label": { "tr": "Google Maps",     "en": "Google Maps" },   "default": true, "link": true },
+    { "id": "phone",         "label": { "tr": "Telefon",         "en": "Phone" },         "default": true },
+    { "id": "email",         "label": { "tr": "E-posta",         "en": "Email" },         "default": true },
+    { "id": "website",       "label": { "tr": "Web sitesi",      "en": "Website" },       "default": true, "link": true },
+    { "id": "social",        "label": { "tr": "Sosyal medya",    "en": "Social media" },  "default": true },
+    { "id": "opening_hours", "label": { "tr": "Çalışma saatleri","en": "Opening hours" }, "default": true },
+    { "id": "osm_id",        "label": { "tr": "OSM ID",          "en": "OSM ID" },        "default": false },
+    { "id": "osm_url",       "label": { "tr": "OSM linki",       "en": "OSM link" },      "default": false, "link": true }
+  ],
+
+  "category_groups": [
+    { "id": "food",     "label": { "tr": "Yeme-içme",        "en": "Food & drink" } },
+    { "id": "shop",     "label": { "tr": "Market & mağaza",  "en": "Shops" } },
+    { "id": "beauty",   "label": { "tr": "Güzellik & bakım", "en": "Beauty & care" } },
+    { "id": "health",   "label": { "tr": "Sağlık",           "en": "Health" } },
+    { "id": "auto",     "label": { "tr": "Otomotiv",         "en": "Automotive" } },
+    { "id": "services", "label": { "tr": "Hizmetler",        "en": "Services" } },
+    { "id": "craft",    "label": { "tr": "Zanaat & usta",    "en": "Crafts & trades" } },
+    { "id": "stay",     "label": { "tr": "Konaklama",        "en": "Accommodation" } },
+    { "id": "leisure",  "label": { "tr": "Spor & eğlence",   "en": "Sports & leisure" } },
+    { "id": "edu",      "label": { "tr": "Eğitim",           "en": "Education" } }
+  ],
+
+  "categories": [
+    { "id": "cafe",          "group": "food",     "label": { "tr": "Kafe",               "en": "Cafe" },                "tags": ["amenity=cafe"] },
+    { "id": "restaurant",    "group": "food",     "label": { "tr": "Restoran",           "en": "Restaurant" },          "tags": ["amenity=restaurant"] },
+    { "id": "fast_food",     "group": "food",     "label": { "tr": "Fast food / Büfe",   "en": "Fast food" },           "tags": ["amenity=fast_food"] },
+    { "id": "bar",           "group": "food",     "label": { "tr": "Bar / Pub",          "en": "Bar / Pub" },           "tags": ["amenity=bar", "amenity=pub"] },
+    { "id": "bakery",        "group": "food",     "label": { "tr": "Fırın",              "en": "Bakery" },              "tags": ["shop=bakery"] },
+    { "id": "pastry",        "group": "food",     "label": { "tr": "Pastane",            "en": "Pastry shop" },         "tags": ["shop=pastry", "shop=confectionery"] },
+    { "id": "ice_cream",     "group": "food",     "label": { "tr": "Dondurmacı",         "en": "Ice cream" },           "tags": ["amenity=ice_cream", "shop=ice_cream"] },
+    { "id": "butcher",       "group": "food",     "label": { "tr": "Kasap",              "en": "Butcher" },             "tags": ["shop=butcher"] },
+    { "id": "greengrocer",   "group": "food",     "label": { "tr": "Manav",              "en": "Greengrocer" },         "tags": ["shop=greengrocer"] },
+
+    { "id": "supermarket",   "group": "shop",     "label": { "tr": "Süpermarket",        "en": "Supermarket" },         "tags": ["shop=supermarket"] },
+    { "id": "convenience",   "group": "shop",     "label": { "tr": "Bakkal / Market",    "en": "Convenience store" },   "tags": ["shop=convenience"] },
+    { "id": "clothes",       "group": "shop",     "label": { "tr": "Giyim",              "en": "Clothing" },            "tags": ["shop=clothes", "shop=boutique"] },
+    { "id": "shoes",         "group": "shop",     "label": { "tr": "Ayakkabı",           "en": "Shoes" },               "tags": ["shop=shoes"] },
+    { "id": "jewelry",       "group": "shop",     "label": { "tr": "Kuyumcu",            "en": "Jeweller" },            "tags": ["shop=jewelry"] },
+    { "id": "florist",       "group": "shop",     "label": { "tr": "Çiçekçi",            "en": "Florist" },             "tags": ["shop=florist"] },
+    { "id": "electronics",   "group": "shop",     "label": { "tr": "Elektronik",         "en": "Electronics" },         "tags": ["shop=electronics"] },
+    { "id": "mobile_phone",  "group": "shop",     "label": { "tr": "Cep telefonu",       "en": "Mobile phones" },       "tags": ["shop=mobile_phone"] },
+    { "id": "computer",      "group": "shop",     "label": { "tr": "Bilgisayar",         "en": "Computers" },           "tags": ["shop=computer"] },
+    { "id": "furniture",     "group": "shop",     "label": { "tr": "Mobilya",            "en": "Furniture" },           "tags": ["shop=furniture"] },
+    { "id": "hardware",      "group": "shop",     "label": { "tr": "Hırdavat / Yapı market", "en": "Hardware / DIY" },  "tags": ["shop=hardware", "shop=doityourself"] },
+    { "id": "stationery",    "group": "shop",     "label": { "tr": "Kırtasiye",          "en": "Stationery" },          "tags": ["shop=stationery"] },
+    { "id": "books",         "group": "shop",     "label": { "tr": "Kitapçı",            "en": "Books" },               "tags": ["shop=books"] },
+    { "id": "optician",      "group": "shop",     "label": { "tr": "Optik",              "en": "Optician" },            "tags": ["shop=optician"] },
+    { "id": "pet",           "group": "shop",     "label": { "tr": "Pet shop",           "en": "Pet shop" },            "tags": ["shop=pet"] },
+    { "id": "gift",          "group": "shop",     "label": { "tr": "Hediyelik",          "en": "Gift shop" },           "tags": ["shop=gift"] },
+
+    { "id": "hairdresser",   "group": "beauty",   "label": { "tr": "Kuaför / Berber",    "en": "Hairdresser / Barber" },"tags": ["shop=hairdresser"] },
+    { "id": "beauty",        "group": "beauty",   "label": { "tr": "Güzellik salonu",    "en": "Beauty salon" },        "tags": ["shop=beauty"] },
+    { "id": "cosmetics",     "group": "beauty",   "label": { "tr": "Kozmetik",           "en": "Cosmetics" },           "tags": ["shop=cosmetics", "shop=perfumery"] },
+    { "id": "tattoo",        "group": "beauty",   "label": { "tr": "Dövme",              "en": "Tattoo" },              "tags": ["shop=tattoo"] },
+
+    { "id": "pharmacy",      "group": "health",   "label": { "tr": "Eczane",             "en": "Pharmacy" },            "tags": ["amenity=pharmacy"] },
+    { "id": "dentist",       "group": "health",   "label": { "tr": "Diş hekimi",         "en": "Dentist" },             "tags": ["amenity=dentist", "healthcare=dentist"] },
+    { "id": "doctors",       "group": "health",   "label": { "tr": "Muayenehane / Poliklinik", "en": "Doctor / Clinic" }, "tags": ["amenity=doctors", "amenity=clinic", "healthcare=doctor", "healthcare=clinic"] },
+    { "id": "veterinary",    "group": "health",   "label": { "tr": "Veteriner",          "en": "Veterinary" },          "tags": ["amenity=veterinary"] },
+    { "id": "physio",        "group": "health",   "label": { "tr": "Fizyoterapi",        "en": "Physiotherapy" },       "tags": ["healthcare=physiotherapist"] },
+    { "id": "psychologist",  "group": "health",   "label": { "tr": "Psikolog",           "en": "Psychologist" },        "tags": ["healthcare=psychotherapist", "healthcare=psychologist"] },
+
+    { "id": "car_repair",    "group": "auto",     "label": { "tr": "Oto tamir / Sanayi", "en": "Car repair" },          "tags": ["shop=car_repair"] },
+    { "id": "car_wash",      "group": "auto",     "label": { "tr": "Oto yıkama",         "en": "Car wash" },            "tags": ["amenity=car_wash"] },
+    { "id": "car_dealer",    "group": "auto",     "label": { "tr": "Oto galeri",         "en": "Car dealer" },          "tags": ["shop=car"] },
+    { "id": "car_parts",     "group": "auto",     "label": { "tr": "Yedek parça",        "en": "Car parts" },           "tags": ["shop=car_parts"] },
+    { "id": "tyres",         "group": "auto",     "label": { "tr": "Lastikçi",           "en": "Tyres" },               "tags": ["shop=tyres"] },
+    { "id": "fuel",          "group": "auto",     "label": { "tr": "Akaryakıt",          "en": "Fuel station" },        "tags": ["amenity=fuel"] },
+
+    { "id": "lawyer",        "group": "services", "label": { "tr": "Avukat",             "en": "Lawyer" },              "tags": ["office=lawyer"] },
+    { "id": "accountant",    "group": "services", "label": { "tr": "Muhasebeci / SMMM",  "en": "Accountant" },          "tags": ["office=accountant", "office=tax_advisor"] },
+    { "id": "estate_agent",  "group": "services", "label": { "tr": "Emlakçı",            "en": "Estate agent" },        "tags": ["office=estate_agent"] },
+    { "id": "insurance",     "group": "services", "label": { "tr": "Sigorta",            "en": "Insurance" },           "tags": ["office=insurance"] },
+    { "id": "travel_agency", "group": "services", "label": { "tr": "Seyahat acentesi",   "en": "Travel agency" },       "tags": ["shop=travel_agency", "office=travel_agent"] },
+    { "id": "dry_cleaning",  "group": "services", "label": { "tr": "Kuru temizleme",     "en": "Dry cleaning" },        "tags": ["shop=dry_cleaning", "shop=laundry"] },
+    { "id": "copyshop",      "group": "services", "label": { "tr": "Fotokopi / Matbaa",  "en": "Copy shop / Printing" },"tags": ["shop=copyshop", "craft=printer"] },
+    { "id": "phone_repair",  "group": "services", "label": { "tr": "Telefon tamiri",     "en": "Phone repair" },        "tags": ["craft=electronics_repair", "shop=repair"] },
+
+    { "id": "carpenter",     "group": "craft",    "label": { "tr": "Marangoz",           "en": "Carpenter" },           "tags": ["craft=carpenter"] },
+    { "id": "electrician",   "group": "craft",    "label": { "tr": "Elektrikçi",         "en": "Electrician" },         "tags": ["craft=electrician"] },
+    { "id": "plumber",       "group": "craft",    "label": { "tr": "Tesisatçı",          "en": "Plumber" },             "tags": ["craft=plumber", "craft=hvac"] },
+    { "id": "tailor",        "group": "craft",    "label": { "tr": "Terzi",              "en": "Tailor" },              "tags": ["craft=tailor", "shop=tailor"] },
+    { "id": "shoemaker",     "group": "craft",    "label": { "tr": "Ayakkabı tamiri",    "en": "Shoemaker" },           "tags": ["craft=shoemaker"] },
+    { "id": "photographer",  "group": "craft",    "label": { "tr": "Fotoğrafçı",         "en": "Photographer" },        "tags": ["craft=photographer", "shop=photo"] },
+    { "id": "locksmith",     "group": "craft",    "label": { "tr": "Çilingir",           "en": "Locksmith" },           "tags": ["craft=locksmith", "shop=locksmith"] },
+
+    { "id": "hotel",         "group": "stay",     "label": { "tr": "Otel",               "en": "Hotel" },               "tags": ["tourism=hotel"] },
+    { "id": "guest_house",   "group": "stay",     "label": { "tr": "Pansiyon",           "en": "Guest house" },         "tags": ["tourism=guest_house", "tourism=hostel"] },
+    { "id": "apartment",     "group": "stay",     "label": { "tr": "Apart / Kiralık daire", "en": "Holiday apartment" }, "tags": ["tourism=apartment"] },
+
+    { "id": "gym",           "group": "leisure",  "label": { "tr": "Spor salonu",        "en": "Gym" },                 "tags": ["leisure=fitness_centre"] },
+    { "id": "sports_centre", "group": "leisure",  "label": { "tr": "Spor tesisi / Halı saha", "en": "Sports centre" },  "tags": ["leisure=sports_centre", "leisure=pitch"] },
+    { "id": "dance",         "group": "leisure",  "label": { "tr": "Dans / Yoga stüdyosu", "en": "Dance / Yoga studio" }, "tags": ["leisure=dance", "amenity=dancing_school", "sport=yoga"] },
+
+    { "id": "driving_school","group": "edu",      "label": { "tr": "Sürücü kursu",       "en": "Driving school" },      "tags": ["amenity=driving_school"] },
+    { "id": "language_school","group": "edu",     "label": { "tr": "Dil kursu",          "en": "Language school" },     "tags": ["amenity=language_school"] },
+    { "id": "prep_school",   "group": "edu",      "label": { "tr": "Dershane / Etüt",    "en": "Tutoring centre" },     "tags": ["amenity=prep_school", "amenity=training"] },
+    { "id": "kindergarten",  "group": "edu",      "label": { "tr": "Anaokulu / Kreş",    "en": "Kindergarten" },        "tags": ["amenity=kindergarten", "amenity=childcare"] },
+    { "id": "music_school",  "group": "edu",      "label": { "tr": "Müzik kursu",        "en": "Music school" },        "tags": ["amenity=music_school"] }
+  ]
+}
