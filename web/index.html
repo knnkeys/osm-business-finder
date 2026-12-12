@@ -8,6 +8,10 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
   <link rel="stylesheet" href="style.css">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("obf-theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -15,83 +19,84 @@
       <strong>osm-business-finder</strong>
       <span class="subtitle" data-i18n="subtitle"></span>
     </div>
-    <div class="lang" role="group" aria-label="Language">
-      <button type="button" data-lang="tr">TR</button>
-      <button type="button" data-lang="en">EN</button>
+    <div class="top-actions">
+      <button type="button" id="themeBtn" class="theme-btn"></button>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="tr">TR</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
     </div>
   </header>
 
   <main class="layout">
     <aside class="panel">
       <form id="searchForm" novalidate>
-        <section>
-          <h2 data-i18n="area"></h2>
-          <div class="seg" role="radiogroup">
-            <label><input type="radio" name="mode" value="radius" checked> <span data-i18n="modeRadius"></span></label>
-            <label><input type="radio" name="mode" value="boundary"> <span data-i18n="modeBoundary"></span></label>
+        <section class="area">
+          <div class="sec-head">
+            <h2 data-i18n="area"></h2>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="mode" value="radius" checked> <span data-i18n="modeRadius"></span></label>
+              <label><input type="radio" name="mode" value="boundary"> <span data-i18n="modeBoundary"></span></label>
+            </div>
           </div>
-
           <div class="row">
             <input id="placeInput" type="search" autocomplete="off">
             <button type="button" id="placeBtn" class="secondary" data-i18n="find"></button>
           </div>
           <ul id="placeResults" class="place-results" hidden></ul>
+          <div id="radiusFields" class="grid3">
+            <label><span data-i18n="lat"></span><input id="lat" type="number" step="any" inputmode="decimal"></label>
+            <label><span data-i18n="lon"></span><input id="lon" type="number" step="any" inputmode="decimal"></label>
+            <label><span data-i18n="radius"></span><input id="radius" type="number" step="0.5" min="0.1"></label>
+          </div>
+          <p id="boundaryFields" class="hint" hidden><span id="boundaryInfo" data-i18n="chooseBoundary"></span></p>
+        </section>
 
-          <div id="radiusFields">
-            <div class="grid3">
-              <label><span data-i18n="lat"></span><input id="lat" type="number" step="any" inputmode="decimal"></label>
-              <label><span data-i18n="lon"></span><input id="lon" type="number" step="any" inputmode="decimal"></label>
-              <label><span data-i18n="radius"></span><input id="radius" type="number" step="0.5" min="0.1"></label>
+        <section class="cats">
+          <div class="sec-head">
+            <h2><span data-i18n="categories"></span> <small id="catCount" class="muted"></small></h2>
+            <div class="mini-actions">
+              <button type="button" id="catAll" class="link" data-i18n="selectAll"></button>
+              <button type="button" id="catClear" class="link" data-i18n="clear"></button>
             </div>
-            <p class="hint" data-i18n="mapHint"></p>
           </div>
-          <div id="boundaryFields" hidden>
-            <p class="hint" id="boundaryInfo" data-i18n="chooseBoundary"></p>
-          </div>
-        </section>
-
-        <section>
-          <h2><span data-i18n="categories"></span> <small id="catCount" class="muted"></small></h2>
-          <div class="row">
-            <input id="catFilter" type="search" autocomplete="off">
-            <button type="button" id="catAll" class="secondary" data-i18n="selectAll"></button>
-            <button type="button" id="catClear" class="secondary" data-i18n="clear"></button>
-          </div>
+          <input id="catFilter" type="search" autocomplete="off">
           <div id="categories" class="categories"></div>
-          <label class="stack"><span data-i18n="rawTags"></span>
-            <input id="rawTags" type="text" autocomplete="off" spellcheck="false">
-            <small class="hint" data-i18n="rawTagsHint"></small>
-          </label>
+          <input id="rawTags" type="text" autocomplete="off" spellcheck="false" aria-label="OSM tags">
         </section>
 
-        <section>
+        <section class="filters">
           <h2 data-i18n="filters"></h2>
-          <label class="stack"><span data-i18n="nameFilter"></span><input id="nameFilter" type="search"></label>
-          <label class="check"><input type="checkbox" id="onlyPhone"> <span data-i18n="onlyPhone"></span></label>
-          <fieldset>
-            <legend data-i18n="missing"></legend>
+          <input id="nameFilter" type="search">
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="onlyPhone"> <span data-i18n="onlyPhone"></span></label>
+            <label class="check"><input type="checkbox" id="mergeDup" checked> <span data-i18n="mergeDup"></span></label>
             <label class="check"><input type="checkbox" name="missing" value="website"> <span data-i18n="noWebsite"></span></label>
             <label class="check"><input type="checkbox" name="missing" value="email"> <span data-i18n="noEmail"></span></label>
             <label class="check"><input type="checkbox" name="missing" value="phone"> <span data-i18n="noPhone"></span></label>
             <label class="check"><input type="checkbox" name="missing" value="social"> <span data-i18n="noSocial"></span></label>
-          </fieldset>
-          <label class="check"><input type="checkbox" id="mergeDup" checked> <span data-i18n="mergeDup"></span></label>
-          <label class="check"><input type="checkbox" id="includeUnnamed"> <span data-i18n="includeUnnamed"></span></label>
+            <label class="check"><input type="checkbox" id="includeUnnamed"> <span data-i18n="includeUnnamed"></span></label>
+          </div>
         </section>
 
-        <button type="submit" id="searchBtn" class="primary" data-i18n="search"></button>
-        <div id="status" class="status" role="status" aria-live="polite"></div>
+        <div class="submit">
+          <button type="submit" id="searchBtn" class="primary" data-i18n="search"></button>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+        </div>
       </form>
+    </aside>
 
-      <section id="exportSection" hidden>
-        <h2 data-i18n="export"></h2>
-        <details>
-          <summary data-i18n="columns"></summary>
-          <div id="columns" class="columns"></div>
-        </details>
-        <div class="grid2">
-          <label><span data-i18n="format"></span>
-            <select id="format">
+    <section class="results">
+      <div id="map" class="map"></div>
+      <div class="table-wrap">
+        <div class="table-head">
+          <div><strong data-i18n="results"></strong> <span id="resultCount" class="muted"></span></div>
+          <div id="exportSection" class="toolbar" hidden>
+            <details class="dropdown">
+              <summary class="secondary-btn" data-i18n="columns"></summary>
+              <div id="columns" class="columns"></div>
+            </details>
+            <select id="format" aria-label="Format">
               <option value="xlsx">Excel (.xlsx)</option>
               <option value="csv">CSV</option>
               <option value="json">JSON</option>
@@ -102,29 +107,19 @@
               <option value="html">HTML</option>
               <option value="md">Markdown</option>
             </select>
-          </label>
-          <label id="delimWrap" hidden><span data-i18n="delimiter"></span>
-            <select id="delimiter"><option value=",">,</option><option value=";">;</option></select>
-          </label>
+            <select id="delimiter" aria-label="CSV delimiter" hidden><option value=",">,</option><option value=";">;</option></select>
+            <button type="button" id="downloadBtn" class="primary small" data-i18n="download"></button>
+          </div>
         </div>
-        <button type="button" id="downloadBtn" class="primary" data-i18n="download"></button>
-      </section>
-
-      <p class="note" data-i18n="dataNote"></p>
-    </aside>
-
-    <section class="results">
-      <div id="map" class="map"></div>
-      <div class="table-wrap">
-        <div class="table-head"><strong data-i18n="results"></strong> <span id="resultCount" class="muted"></span></div>
         <div class="table-scroll"><table id="table"><thead></thead><tbody></tbody></table></div>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
-    MIT · <a href="https://github.com/knnkeys/osm-business-finder" target="_blank" rel="noopener">GitHub</a>
+    <span>Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · MIT ·
+    <a href="https://github.com/knnkeys/osm-business-finder" target="_blank" rel="noopener">GitHub</a></span>
+    <span class="note" data-i18n="dataNote"></span>
   </footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

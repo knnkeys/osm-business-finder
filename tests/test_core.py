@@ -104,10 +104,12 @@ def test_overpass_falls_back(sample_elements):
     logs = []
     opener = fake_opener([urllib.error.URLError("busy"),
                           {"remark": "runtime error: timeout", "elements": []},
+                          {"error": "Your queries are banned"},
                           {"elements": sample_elements}])
-    c = OverpassClient(servers=["https://a/", "https://b/", "https://c/"], log=logs.append, opener=opener)
+    c = OverpassClient(servers=["https://a/", "https://b/", "https://c/", "https://d/"],
+                       log=logs.append, opener=opener)
     assert len(c.run("q")) == 5
-    assert len(opener.calls) == 3 and len(logs) == 2 and "yedek" in logs[0]
+    assert len(opener.calls) == 4 and len(logs) == 3 and "yedek" in logs[0]
 
 
 def test_overpass_all_fail():

@@ -57,11 +57,14 @@ class OverpassClient:
             try:
                 with self._open(req, timeout=self.timeout_s) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
-                remark = data.get("remark", "")
-                # Overpass reports query timeouts / memory errors as 200 + remark.
-                if "error" in remark.lower():
-                    raise OverpassError(remark)
-                return data.get("elements", [])
+                # Overpass can answer 200 with an error: "remark" for query timeouts,
+                # a top-level "error" for blocked clients, or an HTML error page
+                # (caught as ValueError by json.loads). Treat all as failures.
+                if not isinstance(data, dict) or "error" in data or "elements" not in data:
+                    raise OverpassError(str(data.get("error", "")) if isinstance(data, dict) else "")
+                if "error" in data.get("remark", "").lower():
+                    raise OverpassError(data["remark"])
+                return data["elements"]
             except (urllib.error.URLError, TimeoutError, OSError, ValueError, OverpassError):
                 if i < len(self.servers) - 1:
                     self.log(msg("server_busy", self.lang, server=urllib.parse.urlsplit(server).netloc))

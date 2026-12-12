@@ -83,8 +83,10 @@ export async function runOverpass(cfg, query, lang, log = () => {}) {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      // 200 can still be an error: "remark" (query timeout), "error" (blocked client).
+      if (!data || data.error || !Array.isArray(data.elements)) throw new Error(String(data?.error ?? ""));
       if (/error/i.test(data.remark || "")) throw new Error(data.remark);
-      return data.elements || [];
+      return data.elements;
     } catch (_) {
       if (i < servers.length - 1) log(msg(cfg, "server_busy", lang, { server: new URL(servers[i]).host }));
     } finally {
