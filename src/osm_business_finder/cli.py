@@ -200,6 +200,11 @@ def build_parser() -> argparse.ArgumentParser:
     o.add_argument("--max-results", type=int, metavar="N")
     o.add_argument("--show-query", action="store_true", help="print the Overpass query and exit (no network)")
 
+    n = p.add_argument_group("network")
+    n.add_argument("--overpass-url", action="append", metavar="URL",
+                   help="Overpass interpreter URL to use instead of the defaults (repeatable; env: OBF_OVERPASS_URL)")
+    n.add_argument("--no-cache", action="store_true", help="always query Overpass, ignore cached results")
+
     p.add_argument("-i", "--interactive", action="store_true", help="step-by-step mode")
     p.add_argument("--lang", choices=["tr", "en"], default=default_lang())
     p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
@@ -288,7 +293,8 @@ def run(args: argparse.Namespace) -> int:
 
     err(t["searching"])
     result = search(area, categories, tags, filters, merge_duplicates=not args.no_dedupe,
-                    max_results=args.max_results, lang=lang, log=err)
+                    max_results=args.max_results, lang=lang, log=err,
+                    servers=split_list(args.overpass_url) or None, use_cache=not args.no_cache)
     for w in result.warnings:
         err(w)
     err(t["found"].format(n=len(result.businesses)))

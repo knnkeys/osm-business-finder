@@ -38,19 +38,59 @@ def _cache_dir() -> Path:
     return Path(base) / "osm-business-finder"
 
 
+def overpass_servers(override: list[str] | None = None) -> list[str]:
+    """Servers to try, in order: explicit list > OBF_OVERPASS_URL (comma-separated) > config."""
+    if override:
+        return override
+    env = [u.strip() for u in os.environ.get("OBF_OVERPASS_URL", "").split(",") if u.strip()]
+    return env or load_config()["servers"]["overpass"]
+
+
 class OverpassClient:
     def __init__(self, servers: list[str] | None = None, timeout_s: int | None = None,
-                 lang: str = "tr", log: Logger | None = None,
+                 lang: str = "tr", log: Logger | None = None, cache: bool = True,
                  opener: Callable = urllib.request.urlopen):
         cfg = load_config()
-        self.servers = servers or cfg["servers"]["overpass"]
+        self.servers = overpass_servers(servers)
         # HTTP timeout a bit above the query's own [timeout:] so the server can answer.
         self.timeout_s = (timeout_s or cfg["limits"]["overpass_timeout_s"]) + 15
         self.lang = lang
         self.log = log or (lambda _m: None)
+        # Identical queries within the TTL are answered from disk: kinder to the
+        # free public servers and much faster when you tweak filters/exports.
+        self.cache_ttl_s = cfg["limits"].get("cache_ttl_hours", 24) * 3600 if cache else 0
         self._open = opener
 
+    def _cache_path(self, query: str) -> Path:
+        return _cache_dir() / "overpass" / (hashlib.sha1(query.encode()).hexdigest() + ".json")
+
+    def _from_cache(self, query: str) -> list[dict] | None:
+        if not self.cache_ttl_s:
+            return None
+        try:
+            entry = json.loads(self._cache_path(query).read_text("utf-8"))
+        except (OSError, ValueError):
+            return None
+        age = time.time() - entry.get("t", 0)
+        if age > self.cache_ttl_s:
+            return None
+        self.log(msg("from_cache", self.lang, age=max(1, round(age / 60))))
+        return entry["elements"]
+
+    def _to_cache(self, query: str, elements: list[dict]) -> None:
+        if not self.cache_ttl_s:
+            return
+        path = self._cache_path(query)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"t": time.time(), "elements": elements}), "utf-8")
+        except OSError:
+            pass  # caching is best-effort
+
     def run(self, query: str) -> list[dict]:
+        cached = self._from_cache(query)
+        if cached is not None:
+            return cached
         body = urllib.parse.urlencode({"data": query}).encode()
         for i, server in enumerate(self.servers):
             req = urllib.request.Request(server, data=body, headers={"User-Agent": USER_AGENT})
@@ -64,6 +104,7 @@ class OverpassClient:
                     raise OverpassError(str(data.get("error", "")) if isinstance(data, dict) else "")
                 if "error" in data.get("remark", "").lower():
                     raise OverpassError(data["remark"])
+                self._to_cache(query, data["elements"])
                 return data["elements"]
             except (urllib.error.URLError, TimeoutError, OSError, ValueError, OverpassError):
                 if i < len(self.servers) - 1:

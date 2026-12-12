@@ -7,6 +7,13 @@ import pytest
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+@pytest.fixture(autouse=True)
+def isolated_env(monkeypatch, tmp_path):
+    """Never touch the real ~/.cache or pick up a user's OBF_OVERPASS_URL in tests."""
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.delenv("OBF_OVERPASS_URL", raising=False)
+
+
 @pytest.fixture
 def sample_elements():
     return json.loads((FIXTURES / "overpass_sample.json").read_text("utf-8"))["elements"]

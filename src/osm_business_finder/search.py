@@ -23,13 +23,14 @@ class SearchResult:
 def search(area: Area, categories: list[str] | None = None, raw_tags: list[str] | None = None,
            filters: Filters | None = None, *, merge_duplicates: bool = True,
            max_results: int | None = None, lang: str = "tr", log: Logger | None = None,
-           client: OverpassClient | None = None) -> SearchResult:
+           client: OverpassClient | None = None, servers: list[str] | None = None,
+           use_cache: bool = True) -> SearchResult:
     filters = filters or Filters()
     filters.validate(lang)
     tags = category_tags(categories or [], lang) + [parse_tag(t, lang) for t in raw_tags or []]
     query = build_query(area, tags, lang=lang)
 
-    client = client or OverpassClient(lang=lang, log=log)
+    client = client or OverpassClient(servers=servers, lang=lang, log=log, cache=use_cache)
     elements = client.run(query)
 
     items = [b for b in (from_element(e, lang) for e in elements) if b]
