@@ -127,3 +127,10 @@ def test_search_end_to_end(sample_elements):
     r2 = search(Around(37.76, 30.55, 2), ["cafe"], client=OverpassClient(
         servers=["https://a/"], opener=fake_opener([{"elements": sample_elements}])), max_results=1)
     assert r2.truncated and r2.total == 3 and r2.warnings
+
+
+def test_all_categories():
+    from osm_business_finder.config import load_config
+    from osm_business_finder.query import category_tags
+    every = {t for c in load_config()["categories"] for t in c["tags"]}
+    assert {f"{k}={v}" for k, v in category_tags(["all"])} == every

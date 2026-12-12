@@ -43,7 +43,10 @@ def parse_tag(tag: str, lang: str = "tr") -> tuple[str, str]:
 
 
 def category_tags(category_ids: list[str], lang: str = "tr") -> list[tuple[str, str]]:
+    """Tags for the given category ids; the special id "all" selects every category."""
     by_id = {c["id"]: c for c in load_config()["categories"]}
+    if "all" in category_ids:
+        category_ids = list(by_id)
     tags: list[tuple[str, str]] = []
     for cid in category_ids:
         if cid not in by_id:

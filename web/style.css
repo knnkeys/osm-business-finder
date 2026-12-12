@@ -89,6 +89,7 @@ button.secondary { background: #fff; border: 1px solid var(--line); padding: 7px
 .categories details { border-bottom: 1px solid var(--line); padding: 4px 0; }
 .categories details:last-child { border-bottom: 0; }
 .categories summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.categories .group-check { margin: 0 6px 0 2px; vertical-align: -1px; }
 .categories .items { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; padding: 4px 0 6px; }
 .categories label.check { font-size: 13px; }
 .categories label.check > span { font-size: 13px; }
