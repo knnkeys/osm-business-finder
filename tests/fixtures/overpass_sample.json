@@ -1,0 +1,7 @@
+{"elements": [
+ {"type":"node","id":1,"lat":37.7650,"lon":30.5560,"tags":{"amenity":"cafe","name":"Çınar Kafe","phone":"+90 246 111 11 11","addr:street":"Mimar Sinan Caddesi","addr:housenumber":"12","addr:city":"Isparta"}},
+ {"type":"way","id":2,"center":{"lat":37.76502,"lon":30.55603},"tags":{"amenity":"cafe","name":"ÇINAR KAFE","website":"https://cinar.example","contact:instagram":"https://instagram.com/cinar"}},
+ {"type":"node","id":3,"lat":37.7700,"lon":30.5600,"tags":{"shop":"hairdresser","name":"İpek Kuaför","contact:phone":"0246 222 22 22;0532 000 00 00"}},
+ {"type":"node","id":4,"lat":37.7710,"lon":30.5610,"tags":{"shop":"hairdresser"}},
+ {"type":"relation","id":5,"center":{"lat":37.7600,"lon":30.5500},"tags":{"amenity":"cafe","name":"Işık Çay Ocağı","email":"isik@example.com"}}
+]}
