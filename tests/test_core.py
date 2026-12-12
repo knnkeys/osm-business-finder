@@ -1,0 +1,129 @@
+import urllib.error
+
+import pytest
+
+from osm_business_finder import AdminArea, Around, Filters, QueryError, search
+from osm_business_finder.clients import OverpassClient, OverpassError
+from osm_business_finder.filters import dedupe
+from osm_business_finder.model import from_element
+from osm_business_finder.query import build_query, parse_tag
+from osm_business_finder.textnorm import contains, fold
+
+from .conftest import fake_opener
+
+
+# --- textnorm ---------------------------------------------------------------
+@pytest.mark.parametrize("a,b", [("ISPARTA", "isparta"), ("İstanbul", "istanbul"),
+                                 ("ÇINAR", "cinar"), ("Işık", "isik"), ("Gölcük", "golcuk")])
+def test_fold_turkish(a, b):
+    assert fold(a) == fold(b)
+
+
+def test_contains():
+    assert contains("İpek Kuaför", "KUAFOR")
+    assert not contains("İpek Kuaför", "berber")
+
+
+# --- query ------------------------------------------------------------------
+def test_query_around():
+    q = build_query(Around(37.76, 30.55, 2), [("amenity", "cafe"), ("shop", "*")])
+    assert "[timeout:" in q and "out center tags;" in q
+    assert 'nwr["amenity"="cafe"](around:2000,37.760000,30.550000);' in q
+    assert 'nwr["shop"](around:2000' in q
+
+
+def test_query_admin_area():
+    q = build_query(AdminArea(123), [("amenity", "cafe")])
+    assert "area(id:3600000123)->.a;" in q and "(area.a)" in q
+
+
+@pytest.mark.parametrize("bad", ['shop=x"];out;', "shop", "=cafe", "shop=a b"])
+def test_bad_tags_rejected(bad):
+    with pytest.raises(QueryError):
+        parse_tag(bad)
+
+
+def test_radius_limit():
+    with pytest.raises(QueryError, match="25"):
+        build_query(Around(37, 30, 100), [("amenity", "cafe")])
+
+
+def test_english_messages():
+    with pytest.raises(QueryError, match="at most"):
+        build_query(Around(37, 30, 100), [("amenity", "cafe")], lang="en")
+
+
+# --- model ------------------------------------------------------------------
+def test_from_element(sample_elements):
+    b = from_element(sample_elements[0])
+    assert b.category == "Kafe"
+    assert b.address == "Mimar Sinan Caddesi 12, Isparta"
+    assert b.osm_url == "https://www.openstreetmap.org/node/1"
+    assert "37.765000,30.556000" in b.gmaps_url
+    hair = from_element(sample_elements[2])
+    assert hair.phone == "0246 222 22 22; 0532 000 00 00"
+    way = from_element(sample_elements[1])
+    assert (way.lat, way.lon) == (37.76502, 30.55603)
+    assert from_element(sample_elements[1], lang="en").category == "Cafe"
+
+
+# --- filters & dedupe -------------------------------------------------------
+def _all(sample_elements):
+    return [from_element(e) for e in sample_elements]
+
+
+def test_unnamed_skipped(sample_elements):
+    assert len([b for b in _all(sample_elements) if Filters().match(b)]) == 4
+
+
+def test_missing_website(sample_elements):
+    names = {b.name for b in _all(sample_elements) if Filters(missing={"website"}).match(b)}
+    assert names == {"Çınar Kafe", "İpek Kuaför", "Işık Çay Ocağı"}
+
+
+def test_only_phone_and_name(sample_elements):
+    f = Filters(only_with_phone=True, name="kuafor")
+    assert [b.name for b in _all(sample_elements) if f.match(b)] == ["İpek Kuaför"]
+
+
+def test_conflicting_phone_filters():
+    with pytest.raises(QueryError):
+        Filters(only_with_phone=True, missing={"phone"}).validate()
+
+
+def test_dedupe_merges_node_and_way(sample_elements):
+    items = [b for b in _all(sample_elements) if b.name]
+    merged = dedupe(items)
+    assert len(merged) == 3
+    cinar = merged[0]
+    assert cinar.phone and cinar.website and cinar.social
+
+
+# --- overpass client fallback ----------------------------------------------
+def test_overpass_falls_back(sample_elements):
+    logs = []
+    opener = fake_opener([urllib.error.URLError("busy"),
+                          {"remark": "runtime error: timeout", "elements": []},
+                          {"elements": sample_elements}])
+    c = OverpassClient(servers=["https://a/", "https://b/", "https://c/"], log=logs.append, opener=opener)
+    assert len(c.run("q")) == 5
+    assert len(opener.calls) == 3 and len(logs) == 2 and "yedek" in logs[0]
+
+
+def test_overpass_all_fail():
+    opener = fake_opener([TimeoutError(), TimeoutError()])
+    c = OverpassClient(servers=["https://a/", "https://b/"], opener=opener)
+    with pytest.raises(OverpassError):
+        c.run("q")
+
+
+# --- end to end ---------------------------------------------------------------
+def test_search_end_to_end(sample_elements):
+    client = OverpassClient(servers=["https://a/"], opener=fake_opener([{"elements": sample_elements}]))
+    r = search(Around(37.76, 30.55, 2), ["cafe", "hairdresser"],
+               filters=Filters(missing={"email"}), client=client)
+    assert [b.name for b in r.businesses] == ["Çınar Kafe", "İpek Kuaför"]
+    assert not r.truncated
+    r2 = search(Around(37.76, 30.55, 2), ["cafe"], client=OverpassClient(
+        servers=["https://a/"], opener=fake_opener([{"elements": sample_elements}])), max_results=1)
+    assert r2.truncated and r2.total == 3 and r2.warnings
