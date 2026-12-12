@@ -251,7 +251,8 @@ function renderColumns() {
   const { cfg, lang } = state;
   if (!state.columns) state.columns = new Set(cfg.columns.filter((c) => c.default).map((c) => c.id));
   $("columns").innerHTML = cfg.columns.map((c) =>
-    `<label class="check"><input type="checkbox" value="${c.id}"${state.columns.has(c.id) ? " checked" : ""}${c.required ? " disabled" : ""}> <span>${esc(c.label[lang])}</span></label>`).join("");
+    `<label class="check"><input type="checkbox" value="${c.id}"${state.columns.has(c.id) ? " checked" : ""}${c.required ? " disabled" : ""}> <span>${esc(c.label[lang])}</span></label>`).join("") +
+    `<p class="hint cols-note">${esc(t("coordsNote"))}</p>`;
   $("columns").querySelectorAll("input").forEach((i) => i.addEventListener("change", () => {
     i.checked ? state.columns.add(i.value) : state.columns.delete(i.value);
     renderTable();
@@ -374,6 +375,14 @@ $("table").tBodies[0].addEventListener("click", (e) => {
 });
 
 // ---------- export ----------
+// Close the columns dropdown on an outside click or Escape.
+document.addEventListener("click", (e) => {
+  const dd = document.querySelector(".dropdown[open]");
+  if (dd && !dd.contains(e.target)) dd.open = false;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.querySelector(".dropdown[open]")?.removeAttribute("open");
+});
 $("format").addEventListener("change", () => { $("delimiter").hidden = $("format").value !== "csv"; });
 
 $("downloadBtn").addEventListener("click", async () => {
