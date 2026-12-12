@@ -118,8 +118,25 @@ In this mode the page talks to Overpass and Nominatim directly from your browser
 
 - **OpenStreetMap is incomplete**, especially for small businesses in Turkey. Many places are missing and many entries have no contact details.
 - **"Without website" may only mean "no website in OSM".** Check before you rely on it.
-- Results depend on the public Overpass servers. They are free and rate-limited; the tool tries backup servers, caps the radius (25 km by default) and the result count (2000). Please keep searches reasonable.
+- Results depend on free public Overpass servers (see below). The tool caps the radius (25 km by default) and the result count (2000). Please keep searches reasonable.
 - You can improve the data yourself at [openstreetmap.org](https://www.openstreetmap.org).
+
+## Overpass servers
+
+By default the tool uses public instances whose policy allows use from apps, listed on the [OSM wiki](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances): `overpass.private.coffee` (IPv6 only) and `maps.vk.com`. If one fails, the next is tried.
+
+The main instance, `overpass-api.de`, is **not** used: its usage policy discourages use from websites and apps.
+
+To use your own or a commercial instance:
+
+```bash
+osm-business-finder --overpass-url https://example.org/api/interpreter ...
+export OBF_OVERPASS_URL=https://example.org/api/interpreter   # CLI, Python API and local server
+```
+
+For the browser build, edit `servers.overpass` in `shared/config.json`.
+
+Results are cached so that repeating a search (for example to try another filter or format) does not hit the servers again: 24 hours on disk for the CLI and server (`~/.cache/osm-business-finder/`, skip with `--no-cache`), 60 minutes in memory in the browser.
 
 ## Responsible use
 

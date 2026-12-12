@@ -118,8 +118,25 @@ Bu modda sayfa Overpass ve Nominatim'e doğrudan tarayıcından bağlanır.
 
 - **OpenStreetMap eksiktir**, özellikle Türkiye'deki küçük işletmelerde. Birçok yer haritada yoktur, olanların da çoğunda iletişim bilgisi bulunmaz.
 - **"Web sitesi olmayan", sadece "OSM'de web sitesi girilmemiş" demek olabilir.** Güvenmeden önce kontrol et.
-- Sonuçlar ücretsiz ve sınırlı kapasiteli genel Overpass sunucularına bağlıdır. Araç yedek sunucuları dener, yarıçapı (varsayılan en fazla 25 km) ve sonuç sayısını (2000) sınırlar. Lütfen makul aramalar yap.
+- Sonuçlar ücretsiz genel Overpass sunucularına bağlıdır (aşağıda). Araç yarıçapı (varsayılan en fazla 25 km) ve sonuç sayısını (2000) sınırlar. Lütfen makul aramalar yap.
 - Veriyi kendin de düzeltebilirsin: [openstreetmap.org](https://www.openstreetmap.org).
+
+## Overpass sunucuları
+
+Varsayılan olarak, kullanım politikası uygulamalardan kullanıma izin veren ve [OSM wiki](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances)'de listelenen genel sunucular kullanılır: `overpass.private.coffee` (sadece IPv6) ve `maps.vk.com`. Biri yanıt vermezse sıradaki denenir.
+
+Ana sunucu `overpass-api.de` **kullanılmaz**: kullanım politikası web siteleri ve uygulamalardan kullanılmasını önermiyor.
+
+Kendi sunucunu ya da ücretli bir sunucuyu kullanmak için:
+
+```bash
+osm-business-finder --overpass-url https://ornek.org/api/interpreter ...
+export OBF_OVERPASS_URL=https://ornek.org/api/interpreter   # CLI, Python API ve yerel sunucu
+```
+
+Tarayıcı sürümü için `shared/config.json` içindeki `servers.overpass` listesini düzenle.
+
+Aynı arama tekrarlandığında (ör. başka bir filtre ya da format denerken) sunuculara yeniden gidilmesin diye sonuçlar önbelleğe alınır: CLI ve sunucuda diskte 24 saat (`~/.cache/osm-business-finder/`, `--no-cache` ile atlanır), tarayıcıda bellekte 60 dakika.
 
 ## Sorumlu kullanım
 

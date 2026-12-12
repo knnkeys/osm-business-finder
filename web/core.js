@@ -70,7 +70,16 @@ export function buildQuery(cfg, area, tags, lang) {
 }
 
 // ---------- http ----------
+// Same query within the TTL is answered from memory (kinder to public servers).
+const overpassCache = new Map(); // query -> {t, elements}
+
 export async function runOverpass(cfg, query, lang, log = () => {}) {
+  const ttlMs = (cfg.limits.browser_cache_ttl_minutes ?? 60) * 60000;
+  const hit = overpassCache.get(query);
+  if (hit && Date.now() - hit.t < ttlMs) {
+    log(msg(cfg, "from_cache", lang, { age: Math.max(1, Math.round((Date.now() - hit.t) / 60000)) }));
+    return hit.elements;
+  }
   const servers = cfg.servers.overpass;
   for (let i = 0; i < servers.length; i++) {
     const ctrl = new AbortController();
@@ -86,6 +95,7 @@ export async function runOverpass(cfg, query, lang, log = () => {}) {
       // 200 can still be an error: "remark" (query timeout), "error" (blocked client).
       if (!data || data.error || !Array.isArray(data.elements)) throw new Error(String(data?.error ?? ""));
       if (/error/i.test(data.remark || "")) throw new Error(data.remark);
+      overpassCache.set(query, { t: Date.now(), elements: data.elements });
       return data.elements;
     } catch (_) {
       if (i < servers.length - 1) log(msg(cfg, "server_busy", lang, { server: new URL(servers[i]).host }));

@@ -144,3 +144,36 @@ def test_merge_before_filter(sample_elements):
     r = search(Around(37.76, 30.55, 2), ["cafe"], filters=Filters(missing={"website"}), client=client)
     names = [b.name for b in r.businesses]   # fake server ignores the query's categories
     assert "Çınar Kafe" not in names and "Işık Çay Ocağı" in names
+
+
+# --- server selection & cache ----------------------------------------------
+def test_server_override_order(monkeypatch):
+    from osm_business_finder.clients import overpass_servers
+    from osm_business_finder.config import load_config
+    assert overpass_servers() == load_config()["servers"]["overpass"]
+    assert "overpass-api.de" not in " ".join(overpass_servers())   # policy: no app use
+    monkeypatch.setenv("OBF_OVERPASS_URL", "https://x/api/interpreter, https://y/api/interpreter")
+    assert overpass_servers() == ["https://x/api/interpreter", "https://y/api/interpreter"]
+    assert overpass_servers(["https://z/"]) == ["https://z/"]
+
+
+def test_cache_hit_skips_network(sample_elements):
+    logs = []
+    first = fake_opener([{"elements": sample_elements}])
+    assert len(OverpassClient(servers=["https://a/"], opener=first).run("Q")) == 5
+    second = fake_opener([])                       # any network call would fail
+    c = OverpassClient(servers=["https://a/"], opener=second, log=logs.append)
+    assert len(c.run("Q")) == 5 and second.calls == [] and "Önbellek" in logs[0]
+    assert OverpassClient(servers=["https://a/"], opener=fake_opener([{"elements": []}])).run("other") == []
+
+
+def test_cache_disabled_and_expired(sample_elements, monkeypatch):
+    OverpassClient(servers=["https://a/"], opener=fake_opener([{"elements": sample_elements}])).run("Q")
+    fresh = fake_opener([{"elements": []}])
+    assert OverpassClient(servers=["https://a/"], opener=fresh, cache=False).run("Q") == []
+    assert len(fresh.calls) == 1
+    import time as _t
+    real = _t.time
+    monkeypatch.setattr("osm_business_finder.clients.time.time", lambda: real() + 25 * 3600)
+    later = fake_opener([{"elements": []}])
+    assert OverpassClient(servers=["https://a/"], opener=later).run("Q") == []   # 24 h TTL passed
