@@ -136,3 +136,11 @@ def test_all_categories():
     from osm_business_finder.query import category_tags
     every = {t for c in load_config()["categories"] for t in c["tags"]}
     assert {f"{k}={v}" for k, v in category_tags(["all"])} == every
+
+
+def test_merge_before_filter(sample_elements):
+    # Çınar Kafe: node without website + way with website -> must not count as "no website"
+    client = OverpassClient(servers=["https://a/"], opener=fake_opener([{"elements": sample_elements}]))
+    r = search(Around(37.76, 30.55, 2), ["cafe"], filters=Filters(missing={"website"}), client=client)
+    names = [b.name for b in r.businesses]   # fake server ignores the query's categories
+    assert "Çınar Kafe" not in names and "Işık Çay Ocağı" in names
