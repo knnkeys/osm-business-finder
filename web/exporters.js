@@ -121,13 +121,13 @@ ${pm}
 `;
 }
 
-function vcf({ items, columns }) {
+function vcf({ items, columns, attribution }) {
   const want = new Set(columns.map((c) => c.id));
   const v = (s) => String(s ?? "").replace(/\\/g, "\\\\").replace(/[,;]/g, (m) => "\\" + m).replace(/\n/g, "\\n");
   const split = (s) => String(s ?? "").split("; ").filter(Boolean);
   return items.map((b) => {
     const L = ["BEGIN:VCARD", "VERSION:3.0", `FN:${v(b.name)}`, `ORG:${v(b.name)}`];
-    if (want.has("category") && b.category) L.push(`NOTE:${v(b.category)}`);
+    L.push(`NOTE:${v(want.has("category") && b.category ? `${b.category} — ${attribution}` : attribution)}`);
     if (want.has("phone")) split(b.phone).forEach((p) => L.push(`TEL;TYPE=WORK,VOICE:${v(p)}`));
     if (want.has("email")) split(b.email).forEach((e) => L.push(`EMAIL;TYPE=INTERNET:${v(e)}`));
     if (want.has("website")) split(b.website).forEach((u) => L.push(`URL:${v(u)}`));

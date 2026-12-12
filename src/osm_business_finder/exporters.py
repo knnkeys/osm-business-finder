@@ -206,7 +206,7 @@ def _kml(items, columns, *, attribution, **_):
 """.encode("utf-8")
 
 
-def _vcf(items, columns, **_):
+def _vcf(items, columns, *, attribution, **_):
     want = {c.id for c in columns}
 
     def v(s) -> str:
@@ -215,8 +215,8 @@ def _vcf(items, columns, **_):
     cards = []
     for b in items:
         lines = ["BEGIN:VCARD", "VERSION:3.0", f"FN:{v(b.name)}", f"ORG:{v(b.name)}"]
-        if "category" in want and b.category:
-            lines.append(f"NOTE:{v(b.category)}")
+        note = f"{b.category} — {attribution}" if "category" in want and b.category else attribution
+        lines.append(f"NOTE:{v(note)}")
         if "phone" in want:
             lines += [f"TEL;TYPE=WORK,VOICE:{v(p)}" for p in _split(b.phone)]
         if "email" in want:

@@ -6,9 +6,11 @@ build-backend = "hatchling.build"
 name = "osm-business-finder"
 version = "0.1.0"
 description = "Find, filter and export businesses from OpenStreetMap (CLI, Python API, web)"
+readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "knnkeys" }]
+keywords = ["openstreetmap", "overpass", "business", "export", "geocoding", "turkey"]
 dependencies = ["openpyxl>=3.1"]
 
 [project.optional-dependencies]
