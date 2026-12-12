@@ -83,6 +83,7 @@ def test_vcf(items, cols):
     text = export("vcf", items, cols).decode()
     assert text.count("BEGIN:VCARD") == 3
     assert "TEL;TYPE=WORK,VOICE:0532 000 00 00" in text      # multi-value phones split
+    assert text.count("OpenStreetMap contributors") == 3     # ODbL attribution on every card
 
 
 def test_sqlite(items, cols, tmp_path):
