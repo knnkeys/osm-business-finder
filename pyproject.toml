@@ -13,10 +13,11 @@ dependencies = ["openpyxl>=3.1"]
 
 [project.optional-dependencies]
 web = ["fastapi>=0.110", "uvicorn>=0.29"]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "fastapi>=0.110", "uvicorn>=0.29", "httpx>=0.27"]
 
 [project.scripts]
 osm-business-finder = "osm_business_finder.cli:main"
+osm-business-finder-web = "osm_business_finder.server:main"
 
 [project.urls]
 Homepage = "https://github.com/knnkeys/osm-business-finder"
@@ -26,6 +27,7 @@ packages = ["src/osm_business_finder"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "shared/config.json" = "osm_business_finder/config.json"
+"web" = "osm_business_finder/web"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

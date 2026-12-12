@@ -13,7 +13,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -79,6 +79,7 @@ class Place:
     osm_type: str
     osm_id: int
     kind: str  # Nominatim "addresstype", e.g. city, town, province
+    geojson: dict | None = field(default=None, compare=False, repr=False)
 
     @property
     def is_boundary(self) -> bool:
@@ -100,8 +101,10 @@ class NominatimClient:
         self.cache_file = _cache_dir() / "nominatim.json" if cache else None
         self._open = opener
 
-    def search(self, text: str, limit: int = 5) -> list[Place]:
+    def search(self, text: str, limit: int = 5, polygon: bool = False) -> list[Place]:
         params = {"q": text, "format": "jsonv2", "limit": limit, "accept-language": self.lang}
+        if polygon:  # boundary outline for drawing on the map, simplified
+            params.update({"polygon_geojson": 1, "polygon_threshold": 0.0005})
         url = f"{self.base_url}/search?{urllib.parse.urlencode(params)}"
         raw = self._get_cached(url)
         if raw is None:
@@ -110,7 +113,7 @@ class NominatimClient:
         places = [
             Place(name=r.get("display_name", ""), lat=float(r["lat"]), lon=float(r["lon"]),
                   osm_type=r.get("osm_type", ""), osm_id=int(r.get("osm_id", 0)),
-                  kind=r.get("addresstype") or r.get("type", ""))
+                  kind=r.get("addresstype") or r.get("type", ""), geojson=r.get("geojson"))
             for r in raw
         ]
         if not places:
