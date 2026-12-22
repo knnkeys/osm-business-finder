@@ -13,6 +13,8 @@ All notable changes to this project are listed here. The format follows
   above the results table in the browser.
 
 ### Fixed
+- Searches no longer give up at once when a server is briefly overloaded (HTTP
+  429/502/503/504): it is retried after 2, 5 and 10 seconds.
 - `--pick` with a number outside the list silently used another place; it is
   now an error. The same goes for the step-by-step prompt.
 - README support link points to Patreon.

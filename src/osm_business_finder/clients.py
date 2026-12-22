@@ -24,6 +24,9 @@ USER_AGENT = f"osm-business-finder/{__version__} (+https://github.com/knnkeys/os
 
 Logger = Callable[[str], None]
 
+# Temporary overload; the same server often answers a few seconds later.
+BUSY_STATUS = {429, 502, 503, 504}
+
 
 class OverpassError(RuntimeError):
     pass
@@ -54,6 +57,8 @@ class OverpassClient:
         self.servers = overpass_servers(servers)
         # HTTP timeout a bit above the query's own [timeout:] so the server can answer.
         self.timeout_s = (timeout_s or cfg["limits"]["overpass_timeout_s"]) + 15
+        self.retry_waits = cfg["limits"]["overpass_retry_waits_s"]
+        self.retry_within = cfg["limits"]["overpass_retry_if_within_s"]
         self.lang = lang
         self.log = log or (lambda _m: None)
         # Identical queries within the TTL are answered from disk: kinder to the
@@ -87,28 +92,47 @@ class OverpassClient:
         except OSError:
             pass  # caching is best-effort
 
+    def _request(self, server: str, body: bytes) -> list[dict]:
+        req = urllib.request.Request(server, data=body, headers={"User-Agent": USER_AGENT})
+        with self._open(req, timeout=self.timeout_s) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        # Overpass can answer 200 with an error: "remark" for query timeouts,
+        # a top-level "error" for blocked clients, or an HTML error page
+        # (caught as ValueError by json.loads). Treat all as failures.
+        if not isinstance(data, dict) or "error" in data or "elements" not in data:
+            raise OverpassError(str(data.get("error", "")) if isinstance(data, dict) else "")
+        if "error" in data.get("remark", "").lower():
+            raise OverpassError(data["remark"])
+        return data["elements"]
+
     def run(self, query: str) -> list[dict]:
         cached = self._from_cache(query)
         if cached is not None:
             return cached
         body = urllib.parse.urlencode({"data": query}).encode()
-        for i, server in enumerate(self.servers):
-            req = urllib.request.Request(server, data=body, headers={"User-Agent": USER_AGENT})
-            try:
-                with self._open(req, timeout=self.timeout_s) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                # Overpass can answer 200 with an error: "remark" for query timeouts,
-                # a top-level "error" for blocked clients, or an HTML error page
-                # (caught as ValueError by json.loads). Treat all as failures.
-                if not isinstance(data, dict) or "error" in data or "elements" not in data:
-                    raise OverpassError(str(data.get("error", "")) if isinstance(data, dict) else "")
-                if "error" in data.get("remark", "").lower():
-                    raise OverpassError(data["remark"])
-                self._to_cache(query, data["elements"])
-                return data["elements"]
-            except (urllib.error.URLError, TimeoutError, OSError, ValueError, OverpassError):
-                if i < len(self.servers) - 1:
-                    self.log(msg("server_busy", self.lang, server=urllib.parse.urlsplit(server).netloc))
+        servers = list(self.servers)
+        for wait in [0, *self.retry_waits]:
+            if wait:
+                self.log(msg("server_retry", self.lang, wait=wait))
+                time.sleep(wait)
+            busy = []
+            for i, server in enumerate(servers):
+                started = time.monotonic()
+                try:
+                    elements = self._request(server, body)
+                    self._to_cache(query, elements)
+                    return elements
+                except (urllib.error.URLError, TimeoutError, OSError, ValueError, OverpassError) as e:
+                    quick = time.monotonic() - started < self.retry_within
+                    if quick and isinstance(e, urllib.error.HTTPError) and e.code in BUSY_STATUS:
+                        busy.append(server)
+                    if i < len(servers) - 1:
+                        self.log(msg("server_busy", self.lang, server=urllib.parse.urlsplit(server).netloc))
+            # Only quick "busy" answers are worth repeating; a slow query or a
+            # broken server would just fail again and load a free service.
+            servers = busy
+            if not servers:
+                break
         raise OverpassError(msg("all_servers_failed", self.lang))
 
 

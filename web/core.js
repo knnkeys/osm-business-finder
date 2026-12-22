@@ -71,6 +71,8 @@ export function buildQuery(cfg, area, tags, lang) {
 
 // ---------- http ----------
 // Same query within the TTL is answered from memory (kinder to public servers).
+// Temporary overload; the same server often answers a few seconds later.
+const BUSY_STATUS = new Set([429, 502, 503, 504]);
 const overpassCache = new Map(); // query -> {t, elements}
 
 export async function runOverpass(cfg, query, lang, log = () => {}) {
@@ -80,28 +82,41 @@ export async function runOverpass(cfg, query, lang, log = () => {}) {
     log(msg(cfg, "from_cache", lang, { age: Math.max(1, Math.round((Date.now() - hit.t) / 60000)) }));
     return hit.elements;
   }
-  const servers = cfg.servers.overpass;
-  for (let i = 0; i < servers.length; i++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), (cfg.limits.overpass_timeout_s + 15) * 1000);
-    try {
-      const res = await fetch(servers[i], {
-        method: "POST",
-        body: new URLSearchParams({ data: query }),
-        signal: ctrl.signal,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      // 200 can still be an error: "remark" (query timeout), "error" (blocked client).
-      if (!data || data.error || !Array.isArray(data.elements)) throw new Error(String(data?.error ?? ""));
-      if (/error/i.test(data.remark || "")) throw new Error(data.remark);
-      overpassCache.set(query, { t: Date.now(), elements: data.elements });
-      return data.elements;
-    } catch (_) {
-      if (i < servers.length - 1) log(msg(cfg, "server_busy", lang, { server: new URL(servers[i]).host }));
-    } finally {
-      clearTimeout(timer);
+  let servers = cfg.servers.overpass;
+  for (const wait of [0, ...cfg.limits.overpass_retry_waits_s]) {
+    if (wait) {
+      log(msg(cfg, "server_retry", lang, { wait }));
+      await new Promise((r) => setTimeout(r, wait * 1000));
     }
+    const busy = [];
+    for (let i = 0; i < servers.length; i++) {
+      const started = Date.now();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), (cfg.limits.overpass_timeout_s + 15) * 1000);
+      try {
+        const res = await fetch(servers[i], {
+          method: "POST",
+          body: new URLSearchParams({ data: query }),
+          signal: ctrl.signal,
+        });
+        const quick = Date.now() - started < cfg.limits.overpass_retry_if_within_s * 1000;
+        if (quick && BUSY_STATUS.has(res.status)) busy.push(servers[i]);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        // 200 can still be an error: "remark" (query timeout), "error" (blocked client).
+        if (!data || data.error || !Array.isArray(data.elements)) throw new Error(String(data?.error ?? ""));
+        if (/error/i.test(data.remark || "")) throw new Error(data.remark);
+        overpassCache.set(query, { t: Date.now(), elements: data.elements });
+        return data.elements;
+      } catch (_) {
+        if (i < servers.length - 1) log(msg(cfg, "server_busy", lang, { server: new URL(servers[i]).host }));
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    // Only quick "busy" answers are worth repeating (see clients.py).
+    servers = busy;
+    if (!servers.length) break;
   }
   throw new Error(msg(cfg, "all_servers_failed", lang));
 }

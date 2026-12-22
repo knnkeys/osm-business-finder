@@ -126,7 +126,7 @@ In this mode the page talks to Overpass and Nominatim directly from your browser
 
 ## Overpass servers
 
-By default the tool uses public instances whose policy allows use from apps, listed on the [OSM wiki](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances): `overpass.private.coffee` (IPv6 only) and `maps.vk.com`. If one fails, the next is tried.
+By default the tool uses public instances whose policy allows use from apps, listed on the [OSM wiki](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances): `overpass.private.coffee` (IPv6 only) and `maps.vk.com`. If one fails, the next is tried; a server that is only busy (HTTP 429/502/503/504) is retried a few times with short pauses.
 
 The main instance, `overpass-api.de`, is **not** used: its usage policy discourages use from websites and apps.
 

@@ -6,6 +6,12 @@
     "max_radius_km": 25,
     "max_results": 2000,
     "overpass_timeout_s": 60,
+    "overpass_retry_if_within_s": 15,
+    "overpass_retry_waits_s": [
+      2,
+      5,
+      10
+    ],
     "dedupe_distance_m": 50,
     "nominatim_min_interval_s": 1.0,
     "cache_ttl_hours": 24,
@@ -1069,6 +1075,10 @@
     "server_busy": {
       "tr": "Sunucu meşgul ya da yanıt vermedi ({server}), yedek sunucu deneniyor...",
       "en": "Server busy or not responding ({server}), trying a backup server..."
+    },
+    "server_retry": {
+      "tr": "Sunucular meşgul, {wait} sn sonra yeniden deneniyor...",
+      "en": "Servers are busy, retrying in {wait} s..."
     },
     "all_servers_failed": {
       "tr": "Hiçbir Overpass sunucusu yanıt vermedi. Biraz sonra tekrar deneyin, bölgeyi küçültün ya da --overpass-url ile başka bir sunucu verin.",

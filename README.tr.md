@@ -126,7 +126,7 @@ Bu modda sayfa Overpass ve Nominatim'e doğrudan tarayıcından bağlanır.
 
 ## Overpass sunucuları
 
-Varsayılan olarak, kullanım politikası uygulamalardan kullanıma izin veren ve [OSM wiki](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances)'de listelenen genel sunucular kullanılır: `overpass.private.coffee` (sadece IPv6) ve `maps.vk.com`. Biri yanıt vermezse sıradaki denenir.
+Varsayılan olarak, kullanım politikası uygulamalardan kullanıma izin veren ve [OSM wiki](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances)'de listelenen genel sunucular kullanılır: `overpass.private.coffee` (sadece IPv6) ve `maps.vk.com`. Biri yanıt vermezse sıradaki denenir; sadece meşgul olan sunucu (HTTP 429/502/503/504) kısa aralıklarla birkaç kez yeniden denenir.
 
 Ana sunucu `overpass-api.de` **kullanılmaz**: kullanım politikası web siteleri ve uygulamalardan kullanılmasını önermiyor.
 
