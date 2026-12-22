@@ -9,11 +9,12 @@ import sys
 
 from . import __version__
 from .clients import GeocoderError, NominatimClient, OverpassError, Place
-from .config import load_config
+from .config import load_config, msg
 from .exporters import BINARY_FORMATS, FORMATS, export, format_for_path, resolve_columns, write
 from .filters import MISSING_FIELDS, Filters
 from .query import AdminArea, Around, QueryError, build_query, category_tags, parse_tag
 from .search import search
+from .stats import percent
 from .textnorm import fold
 
 T = {
@@ -109,7 +110,6 @@ def resolve_categories(tokens: list[str], lang: str) -> list[str]:
                 yield from (fold(part) for part in label.split("/"))
         match = [c["id"] for c in cats if f in set(names(c))]
         if not match:
-            from .config import msg
             raise QueryError(msg("unknown_category", lang, value=tok) + "  (--list-categories)")
         ids += match
     return ids
@@ -125,10 +125,21 @@ def print_categories(lang: str) -> None:
     print("\n  all              " + ("Hepsi" if lang == "tr" else "Everything"))
 
 
+def pick_place(places: list[Place], number: int | str, lang: str) -> Place:
+    """The place with the given 1-based number; anything else is an error, never a guess."""
+    try:
+        n = int(number)
+    except ValueError:
+        n = 0
+    if not 1 <= n <= len(places):
+        raise QueryError(msg("pick_invalid", lang, value=number, max=len(places)))
+    return places[n - 1]
+
+
 def choose(places: list[Place], pick: int | None, lang: str, interactive: bool) -> Place:
     t = T[lang]
-    if pick:
-        return places[min(pick, len(places)) - 1]
+    if pick is not None:
+        return pick_place(places, pick, lang)
     if len(places) == 1:
         return places[0]
     if not (interactive or sys.stdin.isatty()):
@@ -140,7 +151,7 @@ def choose(places: list[Place], pick: int | None, lang: str, interactive: bool) 
     for i, p in enumerate(places, 1):
         print(f"  {i}) {p.name} ({p.kind})")
     ans = input(t["pick"]).strip() or "1"
-    return places[max(1, min(int(ans), len(places))) - 1]
+    return pick_place(places, ans, lang)
 
 
 def parse_coords(text: str, lang: str) -> tuple[float, float]:
@@ -148,7 +159,6 @@ def parse_coords(text: str, lang: str) -> tuple[float, float]:
         lat, lon = (float(x) for x in text.replace(" ", "").split(","))
         return lat, lon
     except ValueError:
-        from .config import msg
         raise QueryError(msg("coords_invalid", lang, value=text)) from None
 
 
@@ -168,6 +178,17 @@ def print_table(items, lang: str, limit: int = 30) -> None:
         print(cut("  ".join(f"{cut(getattr(b, c), w):<{w}}" for c, w in cols), width))
     if len(items) > limit:
         print(T[lang]["more"].format(n=len(items) - limit))
+
+
+def print_coverage(cover: dict, lang: str) -> None:
+    """Goes to stderr so piped output (-f json …) stays clean."""
+    total = cover["total"]
+    err("\n" + msg("coverage_title", lang, total=total))
+    labels = {c["id"]: c["label"][lang] for c in load_config()["columns"]}
+    for f, n in cover["fields"].items():
+        pct = percent(n, total)
+        bar = "█" * round(pct / 5)
+        err(f"  {labels[f]:<18} {bar:<20} {pct:>3}%  ({n})")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -198,6 +219,7 @@ def build_parser() -> argparse.ArgumentParser:
     o.add_argument("--columns", action="append", metavar="ID", help="columns to include (comma-separated)")
     o.add_argument("--delimiter", default=",", choices=[",", ";"], help="CSV delimiter")
     o.add_argument("--max-results", type=int, metavar="N")
+    o.add_argument("--stats", action="store_true", help="also show how complete the OSM data is in this area")
     o.add_argument("--show-query", action="store_true", help="print the Overpass query and exit (no network)")
 
     n = p.add_argument_group("network")
@@ -309,6 +331,8 @@ def run(args: argparse.Namespace) -> int:
         print_table(result.businesses, lang)
         sys.stdout.flush()  # keep the hint (stderr) after the table when piped
         err(t["hint"])
+    if args.stats:
+        print_coverage(result.coverage, lang)
     return 0
 
 

@@ -1,4 +1,4 @@
-import { geocode, search } from "./core.js";
+import { geocode, msg, percent, search } from "./core.js";
 import { exportData, FORMATS } from "./exporters.js";
 import { UI } from "./i18n.js";
 
@@ -12,6 +12,7 @@ const state = {
   point: null,         // {lat, lon}
   boundary: null,      // {relationId, name, geojson}
   results: [],
+  coverage: null,      // field completeness of the searched area
   selectedCats: new Set(),
   columns: null,       // Set of column ids
 };
@@ -125,6 +126,7 @@ function applyLang() {
   renderCategories();
   renderColumns();
   if (state.results.length) renderResults();
+  renderCoverage();
   $("backendMode").textContent = backend === "server" ? t("modeServer") : t("modeBrowser");
 }
 
@@ -317,7 +319,9 @@ $("searchForm").addEventListener("submit", async (e) => {
       ? await (await postJson("/api/search", { ...req, filters: { ...filters, missing: [...filters.missing] } })).json()
       : await search(cfg, { ...req, log: (m) => setStatus(m, "warn") });
     state.results = r.businesses;
+    state.coverage = r.coverage;
     renderResults();
+    renderCoverage();
     if (r.warnings.length) setStatus(r.warnings.join(" "), "warn");
     else setStatus(r.businesses.length ? t("found", r.businesses.length) : t("noResults"));
   } catch (err) {
@@ -355,6 +359,17 @@ function renderResults() {
   $("resultCount").textContent = state.results.length ? `(${state.results.length})` : "";
   $("exportSection").hidden = !state.results.length;
   renderTable();
+}
+
+// How complete OSM is here: tells how far a "without website" result can be trusted.
+function renderCoverage() {
+  const { cfg, lang, coverage: c } = state;
+  $("coverage").hidden = !c?.total;
+  if (!c?.total) return;
+  const label = Object.fromEntries(cfg.columns.map((x) => [x.id, x.label[lang]]));
+  $("coverage").innerHTML = `<span class="cov-title">${esc(msg(cfg, "coverage_title", lang, { total: c.total }))}</span>` +
+    Object.entries(c.fields).map(([f, n]) =>
+      `<span class="cov" title="${n} / ${c.total}">${esc(label[f])} <b>${lang === "tr" ? "%" : ""}${percent(n, c.total)}${lang === "tr" ? "" : "%"}</b></span>`).join("");
 }
 
 const shortUrl = (v) => String(v).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");

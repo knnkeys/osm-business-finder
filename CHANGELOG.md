@@ -4,6 +4,19 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Data coverage summary: how many businesses in the searched area have a phone,
+  website, email, social media, opening hours and address in OSM. `--stats` in
+  the CLI, `SearchResult.coverage` in Python, `coverage` in the API, and a line
+  above the results table in the browser.
+
+### Fixed
+- `--pick` with a number outside the list silently used another place; it is
+  now an error. The same goes for the step-by-step prompt.
+- README support link points to Patreon.
+
 ## [0.1.0] - 2026-12-12
 
 First release.

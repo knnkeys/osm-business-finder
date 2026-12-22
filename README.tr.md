@@ -59,6 +59,9 @@ osm-business-finder --coords 41.0082,28.9784 -r 0.5 -c pharmacy -f json | jq '.i
 # Overpass sorgusunu göndermeden gör
 osm-business-finder --coords 37.7648,30.5566 -r 1 -c cafe --show-query
 
+# Bu bölgede OSM verisi ne kadar dolu? (telefon, web sitesi, adres… yüzdeleri)
+osm-business-finder --coords 37.7648,30.5566 -r 1 -c all --stats
+
 osm-business-finder --list-categories
 osm-business-finder --help
 ```
@@ -117,7 +120,7 @@ Bu modda sayfa Overpass ve Nominatim'e doğrudan tarayıcından bağlanır.
 ## Verinin sınırlarını bil
 
 - **OpenStreetMap eksiktir**, özellikle Türkiye'deki küçük işletmelerde. Birçok yer haritada yoktur, olanların da çoğunda iletişim bilgisi bulunmaz.
-- **"Web sitesi olmayan", sadece "OSM'de web sitesi girilmemiş" demek olabilir.** Güvenmeden önce kontrol et.
+- **"Web sitesi olmayan", sadece "OSM'de web sitesi girilmemiş" demek olabilir.** Güvenmeden önce kontrol et. Doluluk özeti (`--stats`, web sayfasında tablonun üstünde) o bölgede bu bilginin ne sıklıkta girildiğini gösterir.
 - Sonuçlar ücretsiz genel Overpass sunucularına bağlıdır (aşağıda). Araç yarıçapı (varsayılan en fazla 25 km) ve sonuç sayısını (2000) sınırlar. Lütfen makul aramalar yap.
 - Veriyi kendin de düzeltebilirsin: [openstreetmap.org](https://www.openstreetmap.org).
 
@@ -164,7 +167,7 @@ tests/                     pytest testleri
 
 ## Destek
 
-Araç ücretsizdir. İşine yaradıysa, geliştirilmesine GitHub Sponsors üzerinden destek olabilirsin (yakında).
+Araç ücretsizdir. İşine yaradıysa, geliştirilmesine [Patreon](https://www.patreon.com/knnkeys) üzerinden destek olabilirsin.
 
 ## Lisans
 

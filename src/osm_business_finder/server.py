@@ -131,6 +131,7 @@ def search_endpoint(body: SearchIn) -> dict:
         "truncated": result.truncated,
         "query": result.query,
         "warnings": result.warnings,
+        "coverage": result.coverage,
     }
 
 

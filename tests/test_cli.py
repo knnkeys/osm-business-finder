@@ -67,3 +67,19 @@ def test_wizard(fake_overpass, monkeypatch, tmp_path):
     assert cli.main(["--lang", "tr"]) == 0
     text = out.read_text("utf-8-sig")
     assert "Çınar Kafe" in text and "Işık" not in text      # only-phone filter applied
+
+
+def test_stats_go_to_stderr(fake_overpass, capsys):
+    assert cli.main(["--coords", "37.76,30.55", "-c", "cafe", "-f", "json", "--stats", "--lang", "tr"]) == 0
+    cap = capsys.readouterr()
+    assert json.loads(cap.out)["count"] == 3
+    assert "Web sitesi" in cap.err and "33%" in cap.err
+
+
+@pytest.mark.parametrize("number", [0, -3, 3, "abc"])
+def test_pick_out_of_range(number):
+    from osm_business_finder.clients import Place
+    places = [Place(n, 0, 0, "relation", 1, "town") for n in "AB"]
+    with pytest.raises(cli.QueryError):
+        cli.pick_place(places, number, "tr")
+    assert cli.pick_place(places, 2, "tr").name == "B"

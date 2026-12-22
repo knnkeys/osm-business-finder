@@ -177,3 +177,20 @@ def test_cache_disabled_and_expired(sample_elements, monkeypatch):
     monkeypatch.setattr("osm_business_finder.clients.time.time", lambda: real() + 25 * 3600)
     later = fake_opener([{"elements": []}])
     assert OverpassClient(servers=["https://a/"], opener=later).run("Q") == []   # 24 h TTL passed
+
+
+# --- coverage ----------------------------------------------------------------
+def test_coverage_ignores_filters(sample_elements):
+    def run(filters):
+        client = OverpassClient(servers=["https://a/"], cache=False,
+                                opener=fake_opener([{"elements": sample_elements}]))
+        return search(Around(37.76, 30.55, 2), ["cafe"], filters=filters, client=client)
+    everything, no_site = run(Filters()), run(Filters(missing={"website"}))
+    assert everything.coverage == no_site.coverage
+    assert everything.coverage["total"] == 3                 # merged, unnamed left out
+    assert everything.coverage["fields"]["website"] == sum(bool(b.website) for b in everything.businesses) == 1
+
+
+def test_percent():
+    from osm_business_finder.stats import percent
+    assert [percent(0, 0), percent(1, 3), percent(1, 8), percent(3, 3)] == [0, 33, 13, 100]

@@ -237,6 +237,18 @@ export function dedupe(items, distanceM) {
   });
 }
 
+// ---------- coverage ----------
+// Share of named businesses that carry each field (see stats.py).
+export function coverage(cfg, items) {
+  const named = items.filter((b) => b.name);
+  return {
+    total: named.length,
+    fields: Object.fromEntries(cfg.coverage_fields.map((f) => [f, named.filter((b) => b[f]).length])),
+  };
+}
+
+export const percent = (count, total) => (total ? Math.round((100 * count) / total) : 0);
+
 // ---------- search ----------
 export async function search(cfg, { area, categories = [], rawTags = [], filters, merge = true, lang = "tr", log }) {
   validateFilters(cfg, filters, lang);
@@ -246,8 +258,9 @@ export async function search(cfg, { area, categories = [], rawTags = [], filters
   let items = elements.map((e) => fromElement(cfg, e, lang)).filter(Boolean);
   // Merge first, then filter (see search.py): merged records carry all fields.
   if (merge) items = dedupe(items, cfg.limits.dedupe_distance_m);
+  const cover = coverage(cfg, items); // before filtering, or "missing website" would always read 0%
   items = items.filter((b) => matches(b, filters));
   const total = items.length, max = cfg.limits.max_results;
   const warnings = total > max ? [msg(cfg, "too_many_results", lang, { total, max })] : [];
-  return { businesses: items.slice(0, max), total, truncated: total > max, query, warnings };
+  return { businesses: items.slice(0, max), total, truncated: total > max, query, warnings, coverage: cover };
 }

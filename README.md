@@ -59,6 +59,9 @@ osm-business-finder --coords 41.0082,28.9784 -r 0.5 -c pharmacy -f json | jq '.i
 # See the Overpass query without sending it
 osm-business-finder --coords 37.7648,30.5566 -r 1 -c cafe --show-query
 
+# How complete is OSM here? (share with phone, website, address…)
+osm-business-finder --coords 37.7648,30.5566 -r 1 -c all --stats
+
 osm-business-finder --list-categories
 osm-business-finder --help
 ```
@@ -117,7 +120,7 @@ In this mode the page talks to Overpass and Nominatim directly from your browser
 ## Know the limits of the data
 
 - **OpenStreetMap is incomplete**, especially for small businesses in Turkey. Many places are missing and many entries have no contact details.
-- **"Without website" may only mean "no website in OSM".** Check before you rely on it.
+- **"Without website" may only mean "no website in OSM".** Check before you rely on it. The coverage summary (`--stats`, or above the table on the web page) shows how often that detail is mapped in the area.
 - Results depend on free public Overpass servers (see below). The tool caps the radius (25 km by default) and the result count (2000). Please keep searches reasonable.
 - You can improve the data yourself at [openstreetmap.org](https://www.openstreetmap.org).
 
@@ -164,7 +167,7 @@ tests/                     pytest suite
 
 ## Support
 
-The tool is free. If it saves you time, you can support its development through GitHub Sponsors (coming soon).
+The tool is free. If it saves you time, you can support its development on [Patreon](https://www.patreon.com/knnkeys).
 
 ## License
 

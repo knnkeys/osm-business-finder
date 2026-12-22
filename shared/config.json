@@ -73,6 +73,14 @@
     "phone",
     "social"
   ],
+  "coverage_fields": [
+    "phone",
+    "website",
+    "email",
+    "social",
+    "opening_hours",
+    "address"
+  ],
   "columns": [
     {
       "id": "name",
@@ -1022,6 +1030,14 @@
     }
   ],
   "messages": {
+    "coverage_title": {
+      "tr": "OSM'de bilgisi girilmiş olanlar (bölgedeki {total} işletme, filtrelerden önce):",
+      "en": "Details present in OSM ({total} businesses in the area, before filters):"
+    },
+    "pick_invalid": {
+      "tr": "Geçersiz seçim: {value} (1 ile {max} arasında olmalı)",
+      "en": "Invalid choice: {value} (must be between 1 and {max})"
+    },
     "radius_too_large": {
       "tr": "Yarıçap en fazla {max} km olabilir.",
       "en": "Radius can be at most {max} km."

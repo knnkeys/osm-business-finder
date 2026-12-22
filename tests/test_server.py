@@ -34,6 +34,7 @@ def test_search(fake_overpass):
     names = [b["name"] for b in body["businesses"]]
     assert "Çınar Kafe" in names and "Işık Çay Ocağı" not in names   # has email
     first = body["businesses"][0]
+    assert body["coverage"]["total"] == 3 and body["coverage"]["fields"]["website"] == 1
     assert first["category"] == "Cafe" and first["osm_id"] == "node/1" and first["gmaps_url"]
 
 
