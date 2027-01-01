@@ -165,10 +165,6 @@ web/                       tarayıcı sürümü (Leaflet, ExcelJS, sql.js CDN'de
 tests/                     pytest testleri
 ```
 
-## Destek
-
-Araç ücretsizdir. İşine yaradıysa, geliştirilmesine [Patreon](https://www.patreon.com/knnkeys) üzerinden destek olabilirsin.
-
 ## Lisans
 
 Kod: [MIT](LICENSE).

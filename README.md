@@ -165,10 +165,6 @@ web/                       browser build (Leaflet, ExcelJS, sql.js from CDNs)
 tests/                     pytest suite
 ```
 
-## Support
-
-The tool is free. If it saves you time, you can support its development on [Patreon](https://www.patreon.com/knnkeys).
-
 ## License
 
 Code: [MIT](LICENSE).

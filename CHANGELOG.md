@@ -15,7 +15,6 @@ All notable changes to this project are listed here. The format follows
 ### Fixed
 - `--pick` with a number outside the list silently used another place; it is
   now an error. The same goes for the step-by-step prompt.
-- README support link points to Patreon.
 
 ## [0.1.0] - 2026-12-12
 
