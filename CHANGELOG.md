@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-02
+
 ### Added
 - Data coverage summary: how many businesses in the searched area have a phone,
   website, email, social media, opening hours and address in OSM. `--stats` in
@@ -13,6 +15,8 @@ All notable changes to this project are listed here. The format follows
   above the results table in the browser.
 
 ### Fixed
+- Searches no longer give up at once when a server is briefly overloaded (HTTP
+  429/502/503/504): it is retried after 2, 5 and 10 seconds.
 - `--pick` with a number outside the list silently used another place; it is
   now an error. The same goes for the step-by-step prompt.
 
@@ -41,4 +45,5 @@ First release.
 ### Notes
 - `overpass-api.de` is not used by default, following its usage policy.
 
+[0.2.0]: https://github.com/knnkeys/osm-business-finder/releases/tag/v0.2.0
 [0.1.0]: https://github.com/knnkeys/osm-business-finder/releases/tag/v0.1.0

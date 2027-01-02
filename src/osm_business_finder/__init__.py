@@ -3,7 +3,7 @@
 Data © OpenStreetMap contributors (ODbL).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .filters import Filters  # noqa: E402
 from .query import AdminArea, Around, QueryError  # noqa: E402

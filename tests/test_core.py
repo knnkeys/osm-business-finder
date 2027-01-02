@@ -194,3 +194,40 @@ def test_coverage_ignores_filters(sample_elements):
 def test_percent():
     from osm_business_finder.stats import percent
     assert [percent(0, 0), percent(1, 3), percent(1, 8), percent(3, 3)] == [0, 33, 13, 100]
+
+
+# --- retry when busy ----------------------------------------------------------
+def _http(code):
+    return urllib.error.HTTPError("https://b/", code, "busy", None, None)
+
+
+def test_busy_server_is_retried(sample_elements, monkeypatch):
+    waits, logs = [], []
+    monkeypatch.setattr("osm_business_finder.clients.time.sleep", waits.append)
+    opener = fake_opener([{"error": "broken"}, _http(504), _http(504), {"elements": sample_elements}])
+    c = OverpassClient(servers=["https://a/", "https://b/"], opener=opener, log=logs.append)
+    assert len(c.run("q")) == 5
+    assert opener.calls == ["https://a/", "https://b/", "https://b/", "https://b/"]   # broken one dropped
+    assert waits == [2, 5] and any("yeniden" in m for m in logs)
+
+
+def test_retry_gives_up_and_skips_permanent_errors(monkeypatch):
+    waits = []
+    monkeypatch.setattr("osm_business_finder.clients.time.sleep", waits.append)
+    busy = fake_opener([_http(504)] * 4)
+    with pytest.raises(OverpassError):
+        OverpassClient(servers=["https://b/"], opener=busy).run("q")
+    assert len(busy.calls) == 4 and waits == [2, 5, 10]
+    bad = fake_opener([_http(400)])
+    with pytest.raises(OverpassError):
+        OverpassClient(servers=["https://b/"], opener=bad).run("q")
+    assert len(bad.calls) == 1
+
+
+def test_slow_busy_answer_is_not_retried(monkeypatch):
+    clock = iter([0, 40])                        # gateway gave up after 40 s: the query is too heavy
+    monkeypatch.setattr("osm_business_finder.clients.time.monotonic", lambda: next(clock))
+    slow = fake_opener([_http(504)])
+    with pytest.raises(OverpassError):
+        OverpassClient(servers=["https://b/"], opener=slow).run("q")
+    assert len(slow.calls) == 1
